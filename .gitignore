@@ -24,3 +24,6 @@ devnet/state/
 # OS / editor
 .DS_Store
 *.log
+
+# app generated artifacts (synced from devnet/onchain at dev time)
+app/src/generated/

@@ -1,0 +1,34 @@
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+
+// Proxies keep the browser same-origin (hydra-node/ogmios/kupo set no CORS
+// headers) and let WS upgrade flow through the dev server.
+const node = (port: number) => ({
+  target: `http://127.0.0.1:${port}`,
+  changeOrigin: true,
+  ws: true,
+  rewrite: (p: string) => p.replace(/^\/node[0-9]/, ""),
+});
+
+export default defineConfig({
+  plugins: [react()],
+  server: {
+    port: 5173,
+    proxy: {
+      "/node1": node(4001),
+      "/node2": node(4002),
+      "/node3": node(4003),
+      "/ogmios": {
+        target: "http://127.0.0.1:1337",
+        changeOrigin: true,
+        ws: true,
+        rewrite: (p) => p.replace(/^\/ogmios/, ""),
+      },
+      "/kupo": {
+        target: "http://127.0.0.1:1442",
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/kupo/, ""),
+      },
+    },
+  },
+});
