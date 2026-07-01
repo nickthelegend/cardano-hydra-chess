@@ -1,0 +1,70 @@
+# Hydra-Chess override, merged onto hydra/demo/docker-compose.yaml by run.sh.
+#
+# 1) arm64-native everything (Apple Silicon): the official hydra images are
+#    amd64-only and hydra-node's embedded etcd (Go) crashes under QEMU, so the
+#    hydra services use a locally-built arm64 image (see run.sh ensure_image).
+#    cardano-node's official image is multi-arch — just pin the platform.
+# 2) Optional L1 query infra (ogmios + kupo), started via `./run.sh up --infra`.
+services:
+  cardano-node:
+    platform: linux/arm64
+
+  hydra-node-1:
+    image: local/hydra-node:2.1.0
+    platform: linux/arm64
+  hydra-node-2:
+    image: local/hydra-node:2.1.0
+    platform: linux/arm64
+  hydra-node-3:
+    image: local/hydra-node:2.1.0
+    platform: linux/arm64
+
+  # TUI: same local image (it bundles hydra-tui), different entrypoint.
+  hydra-tui-1:
+    image: local/hydra-node:2.1.0
+    platform: linux/arm64
+    entrypoint: ["/usr/local/bin/hydra-tui"]
+  hydra-tui-2:
+    image: local/hydra-node:2.1.0
+    platform: linux/arm64
+    entrypoint: ["/usr/local/bin/hydra-tui"]
+  hydra-tui-3:
+    image: local/hydra-node:2.1.0
+    platform: linux/arm64
+    entrypoint: ["/usr/local/bin/hydra-tui"]
+
+  ogmios:
+    image: cardanosolutions/ogmios:latest
+    command:
+      - "--host=0.0.0.0"
+      - "--port=1337"
+      - "--node-socket=/devnet/node.socket"
+      - "--node-config=/devnet/cardano-node.json"
+    volumes:
+      - ./devnet:/devnet
+    ports:
+      - "1337:1337"
+    networks:
+      hydra_net:
+        ipv4_address: 172.16.238.6
+    restart: always
+
+  kupo:
+    image: cardanosolutions/kupo:latest
+    command:
+      - "--node-socket=/devnet/node.socket"
+      - "--node-config=/devnet/cardano-node.json"
+      - "--host=0.0.0.0"
+      - "--port=1442"
+      - "--since=origin"
+      - "--match=*"
+      - "--workdir=/devnet/kupo"
+      - "--defer-db-indexes"
+    volumes:
+      - ./devnet:/devnet
+    ports:
+      - "1442:1442"
+    networks:
+      hydra_net:
+        ipv4_address: 172.16.238.7
+    restart: always

@@ -1,0 +1,26 @@
+# Node / app
+node_modules/
+app/node_modules/
+app/dist/
+app/.vite/
+
+# Aiken
+onchain/build/
+onchain/artifacts/
+onchain/docs/
+
+# Env / secrets / keys
+.env
+.env.*
+*.skey
+*.vkey
+credentials/
+
+# Devnet runtime state (vendored hydra repo + generated devnet keys/state)
+devnet-in-a-box/.vendor/
+devnet-in-a-box/up.log
+devnet/state/
+
+# OS / editor
+.DS_Store
+*.log
