@@ -19,7 +19,9 @@ import {
 import { DEVNET_KEYS } from "../src/generated/devnetKeys.ts";
 
 const log = (m: string) => console.log(`▸ ${m}`);
-const fail = (m: string): never => { console.error(`✗ RED: ${m}`); process.exit(1); };
+// note: explicit function-type annotation on the const enables TS control-flow
+// narrowing after `fail(...)` calls (never-returning CFA)
+const fail: (m: string) => never = (m) => { console.error(`✗ RED: ${m}`); process.exit(1); };
 
 const STAKE = 10_000_000; // 10 tADA each — pot 20
 

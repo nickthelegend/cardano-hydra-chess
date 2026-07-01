@@ -183,11 +183,15 @@ requires no redesign.
 |---|---|---|
 | 0 | Devnet up (`devnet-in-a-box`, arm64-native) | ✅ done — `./run.sh rehearsal` GREEN: Init→deposits→L2 pay→Close→Fanout, exact L1 settlement in ~50s |
 | 1 | **Aiken escrow validator + tests** | ✅ done (11 checks green) |
-| 2 | Head lifecycle + lobby (Init/deposit/Open/Close/Fanout) | todo |
-| 3 | Move loop (NewTx + WS subscribe + optimistic UI) | todo |
-| 4 | Settle / Close / Fanout payout flow | todo |
-| 5 | Polish (resign, draw, game-over, board orient) | todo |
-| 6 | Flip to Preprod + real CIP-30 wallet | todo |
+| 2 | Head lifecycle + lobby (Init/deposit/Open/Close/Fanout) | ✅ done — in-app create/join, deposits, 2-sig game-start |
+| 3 | Move loop (NewTx + WS subscribe + optimistic UI) | ✅ done — drag & click-to-move, ~1s L2 confirmation, headless e2e green |
+| 4 | Settle / Close / Fanout payout flow | ✅ done — 2-of-2 settle modal, close→fanout, L1 chips update live |
+| 5 | Polish (resign, draw, game-over, board orient) | ✅ done — resign, draw-offer/accept, auto-draws, per-side orientation |
+| 6 | Flip to Preprod + real CIP-30 wallet | todo (wallet already behind an interface) |
+
+**Verified 2026-07-02:** full wagered game played twice end-to-end — headless
+(`pnpm e2e`, Fool's mate, exact L1 deltas) and in-browser (dual-pane UI,
+click-to-move, settle modal, fanout; alice 90→80 ₳, bob 60→70 ₳).
 
 ## Repo layout
 

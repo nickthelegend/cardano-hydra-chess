@@ -1,0 +1,110 @@
+import { useMemo, useState } from "react";
+import { Chessboard } from "react-chessboard";
+import { chessRules } from "../lib/rules.ts";
+import type { PlayerModel } from "./usePlayer.ts";
+
+export function Game({ p }: { p: PlayerModel }) {
+  const [selected, setSelected] = useState<string | null>(null);
+  const fen = p.optimisticFen ?? p.game?.fen ?? chessRules.initialState();
+  const myTurn = p.phase === "playing" && !p.optimisticFen && p.game?.toMove === p.side;
+  const pot = p.game ? (p.game.stake * 2) / 1e6 : 0;
+
+  const squareStyles = useMemo(() => {
+    const s: Record<string, React.CSSProperties> = {};
+    if (selected) s[selected] = { outline: "3px solid #f2b64c", outlineOffset: "-3px" };
+    return s;
+  }, [selected]);
+
+  const attemptMove = (from: string, to: string): boolean => {
+    setSelected(null);
+    return p.tryMove(from, to);
+  };
+
+  const options = {
+    id: `board-${p.side}`,
+    position: fen,
+    boardOrientation: p.side,
+    allowDragging: myTurn,
+    squareStyles,
+    onPieceDrop: ({ sourceSquare, targetSquare }: { sourceSquare: string; targetSquare: string | null }) =>
+      targetSquare ? attemptMove(sourceSquare, targetSquare) : false,
+    // click-to-move: first click selects own piece, second click targets
+    onSquareClick: ({ square, piece }: { square: string; piece: { pieceType: string } | null }) => {
+      if (!myTurn) return;
+      if (selected && square !== selected) {
+        if (attemptMove(selected, square)) return;
+      }
+      const mine = piece && piece.pieceType.startsWith(p.side === "white" ? "w" : "b");
+      setSelected(mine ? square : null);
+    },
+  };
+
+  return (
+    <div className="game">
+      <div className="game-info">
+        <span className="chip pot" data-testid={`pot-${p.side}`}>pot {pot} ₳</span>
+        <span className={`chip turn ${myTurn ? "mine" : ""}`} data-testid={`turn-${p.side}`}>
+          {p.result ? "game over"
+            : p.optimisticFen ? "confirming…"
+            : p.game?.toMove === p.side ? "your move" : "opponent's move"}
+        </span>
+        {p.phase === "playing" && (
+          <span className="actions">
+            <button className="ghost" data-testid={`resign-${p.side}`} onClick={p.resign}>resign</button>
+            <button className="ghost" onClick={p.offerDraw}>offer draw</button>
+          </span>
+        )}
+      </div>
+
+      <div className="board-wrap">
+        <Chessboard options={options} />
+      </div>
+
+      {p.drawOffered && (
+        <div className="modal">
+          <div className="modal-card">
+            <h3>🤝 draw offered</h3>
+            <p>split the pot {pot} ₳ ({pot / 2} ₳ each)?</p>
+            <button className="primary" onClick={p.acceptDraw}>accept draw</button>
+          </div>
+        </div>
+      )}
+
+      {p.pendingSettle && (
+        <div className="modal" data-testid={`settle-modal-${p.side}`}>
+          <div className="modal-card">
+            <h3>💰 settlement ready</h3>
+            <p>
+              result: <b>{p.pendingSettle.resultKind}</b> by {p.pendingSettle.reason}.<br />
+              co-sign to release the pot ({pot} ₳) per this result.
+            </p>
+            <button className="primary" data-testid={`sign-settle-${p.side}`} onClick={p.signSettle}>
+              sign settlement
+            </button>
+          </div>
+        </div>
+      )}
+
+      {p.result && !p.pendingSettle && (
+        <div className={`banner ${p.result.kind}`} data-testid={`result-${p.side}`}>
+          {p.result.kind === "draw" ? "🤝 draw" :
+            (p.result.kind === "white-wins") === (p.side === "white")
+              ? `🏆 you win the pot (${pot} ₳)!` : "😞 you lost the wager"}
+          <span className="reason"> — {p.result.reason}</span>
+        </div>
+      )}
+
+      {(p.phase === "settled" || p.phase === "fanout" || p.phase === "done") && (
+        <div className="settle-strip">
+          {p.phase === "settled" && (
+            <button className="primary" data-testid={`close-head-${p.side}`} onClick={p.closeHead}>
+              close head → payout on L1
+            </button>
+          )}
+          {p.phase === "fanout" && <span className="pulse">closing + fanout — funds travelling to L1…</span>}
+          {p.phase === "done" && <span data-testid={`done-${p.side}`}>✅ settled on L1 — check your L1 balance above</span>}
+        </div>
+      )}
+    </div>
+  );
+}

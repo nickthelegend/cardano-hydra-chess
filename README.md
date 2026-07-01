@@ -1,10 +1,20 @@
 # ♟️ Hydra-Chess
 
 Two players play **chess inside a Cardano Hydra Head (L2)**, wagering ADA that settles
-trustlessly — winner takes the pot. The on-chain layer is game-agnostic, so other
-turn-based board games can follow.
+trustlessly — winner takes the pot. Every move is an L2 Plutus transaction; the
+on-chain layer is game-agnostic, so other turn-based board games can follow.
 
-**Status:** v1 MVP in progress. On-chain escrow validator ✅ done & tested; app next.
+**Status: v1 PLAYABLE.** Full wagered games verified end-to-end on the local devnet —
+headless (`pnpm e2e`) and in-browser (two-pane UI: stake → escrow → click-to-move →
+checkmate → 2-of-2 settle → fanout → L1 payout).
+
+## Quickstart — play a game
+
+```bash
+devnet-in-a-box/run.sh up --infra   # cardano-node + 3 hydra-nodes + ogmios + kupo
+cd app && pnpm install && pnpm dev  # serves :5173
+# open http://localhost:5173/?dual=1  (or ?player=white / ?player=black in two tabs)
+```
 
 - 📄 Full design & trust model: **[DESIGN.md](DESIGN.md)**
 - 🔒 Validator: [`onchain/validators/escrow.ak`](onchain/validators/escrow.ak)

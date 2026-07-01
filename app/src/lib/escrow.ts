@@ -19,7 +19,7 @@ import blueprint from "../generated/blueprint.ts";
 import type { UTxOMap, UTxOEntry } from "./hydra.ts";
 
 // --- script ------------------------------------------------------------------
-const compiled = (blueprint as { validators: Array<{ title: string; compiledCode: string }> })
+const compiled = (blueprint as unknown as { validators: Array<{ title: string; compiledCode: string }> })
   .validators.find((v) => v.title === "escrow.escrow.spend");
 if (!compiled) throw new Error("escrow validator not found in plutus.json");
 

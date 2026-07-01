@@ -1,5 +1,6 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { nodePolyfills } from "vite-plugin-node-polyfills";
 
 // Proxies keep the browser same-origin (hydra-node/ogmios/kupo set no CORS
 // headers) and let WS upgrade flow through the dev server.
@@ -11,7 +12,9 @@ const node = (port: number) => ({
 });
 
 export default defineConfig({
-  plugins: [react()],
+  // MeshJS pulls Node-flavoured crypto deps (pbkdf2, readable-stream…) that
+  // expect global/process/Buffer — polyfill them for the browser.
+  plugins: [react(), nodePolyfills({ globals: { global: true, process: true, Buffer: true } })],
   server: {
     port: 5173,
     proxy: {
