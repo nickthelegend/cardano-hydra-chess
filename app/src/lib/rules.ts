@@ -64,3 +64,21 @@ export const chessRules: GameRules = {
     }
   },
 };
+
+export type DerivedMove = { san: string; from: string; to: string };
+
+/** The chain stores POSITIONS (FEN), not moves — recover the move that turned
+ *  `prevFen` into `nextFen` by searching the legal moves of the position. */
+export function deriveMove(prevFen: string, nextFen: string): DerivedMove | null {
+  try {
+    const c = new Chess(prevFen);
+    for (const m of c.moves({ verbose: true })) {
+      const t = new Chess(prevFen);
+      t.move(m);
+      if (t.fen() === nextFen) return { san: m.san, from: m.from, to: m.to };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}

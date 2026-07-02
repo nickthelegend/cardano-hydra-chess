@@ -14,6 +14,21 @@ import {
 import { DEVNET_KEYS } from "../generated/devnetKeys.ts";
 import { GameChannel, type ChannelMsg } from "./channel.ts";
 
+// --- reload-resume: the escrow UTxO is the real game state; all we must not
+// lose across a refresh is WHICH game we're in --------------------------------
+const cfgKey = (side: Side) => `hydra-chess:cfg:${side}`;
+const saveCfg = (side: Side, cfg: GameConfig) =>
+  localStorage.setItem(cfgKey(side), JSON.stringify(cfg));
+const loadCfg = (side: Side): GameConfig | null => {
+  try {
+    const raw = localStorage.getItem(cfgKey(side));
+    if (!raw) return null;
+    const cfg = JSON.parse(raw) as GameConfig;
+    return cfg.gameId && cfg.blackPkh && cfg.whitePkh ? cfg : null;
+  } catch { return null; }
+};
+const clearCfg = (side: Side) => localStorage.removeItem(cfgKey(side));
+
 export type Phase =
   | "boot" | "lobby" | "funding" | "waiting" | "starting"
   | "playing" | "gameover" | "settling" | "settled" | "fanout" | "done" | "error";
@@ -88,9 +103,25 @@ export function usePlayer(side: Side): PlayerModel {
       await ensureHeadOpen(node);
       await loadChainConfig(node, l1);
       if (dead) return;
+      chan.on(onMsg);
+      // reload-resume: if we were mid-game and the escrow still lives in the
+      // head, jump straight back to the board
+      const saved = loadCfg(side);
+      if (saved) {
+        const snap = await node.snapshotUtxo().catch(() => ({} as Awaited<ReturnType<HydraNode["snapshotUtxo"]>>));
+        const escrow = findEscrow(snap, saved.gameId);
+        if (escrow) {
+          ref.current!.cfg = saved;
+          setCfg(saved);
+          setGame(escrow.state);
+          setPhase("playing");
+          setStatus("game resumed after reload");
+          return;
+        }
+        clearCfg(side);
+      }
       setPhase("lobby");
       setStatus("in lobby");
-      chan.on(onMsg);
     })().catch(fail);
     return () => { dead = true; ref.current?.chan.close(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -123,6 +154,7 @@ export function usePlayer(side: Side): PlayerModel {
             else if (r.phase === "starting") setPhase("playing");
           } else if (r.phase === "settling" || r.phase === "gameover") {
             // escrow gone = settle landed
+            clearCfg(side);
             setPhase("settled");
             setStatus("pot paid in-head — close the head to settle on L1");
           } else if (r.phase === "playing") {
@@ -140,6 +172,7 @@ export function usePlayer(side: Side): PlayerModel {
               }
               return g;
             });
+            clearCfg(side);
             setPhase("settled");
             setStatus("timeout claim executed — close the head to settle on L1");
           }
@@ -161,7 +194,7 @@ export function usePlayer(side: Side): PlayerModel {
         case "accept":
           if (side === "white" && r.cfg?.gameId === m.gameId && !r.cfg.blackPkh) {
             const full: GameConfig = { ...r.cfg, blackAddress: m.address, blackPkh: m.pkh };
-            r.cfg = full; setCfg(full);
+            r.cfg = full; setCfg(full); saveCfg(side, full);
             setStatus("opponent joined — creating escrow (2-sig)…");
             setPhase("starting");
             const unsigned = await buildGameStartFromSnapshot(r.node, full);
@@ -270,7 +303,7 @@ export function usePlayer(side: Side): PlayerModel {
       setStatus("depositing stake into the head…");
       await depositStake(r.node, r.l1, r.wallet, offeredCfg.stake + 2_000_000);
       const full: GameConfig = { ...offeredCfg, blackAddress: r.wallet.address, blackPkh: r.wallet.pkh };
-      setCfg(full); r.cfg = full;
+      setCfg(full); r.cfg = full; saveCfg(side, full);
       r.chan.send({ t: "accept", gameId: full.gameId, address: r.wallet.address, pkh: r.wallet.pkh });
       setPhase("starting");
       setStatus("joined — waiting for escrow…");
@@ -328,6 +361,7 @@ export function usePlayer(side: Side): PlayerModel {
       setStatus("signing settlement…");
       const full = await r.wallet.signTx(pendingSettle.cbor, true);
       await submitAndAwait(r.node, full, r.cfg!.gameId, (e) => e === null, "escrow spent");
+      clearCfg(side);
       setPendingSettle(null);
       setPhase("settled");
       setStatus("pot paid in-head — close the head to settle on L1");
@@ -340,6 +374,7 @@ export function usePlayer(side: Side): PlayerModel {
     (async () => {
       setStatus("claiming the pot — opponent timed out…");
       await claimTimeout(r.node, r.wallet, side, r.cfg!.gameId);
+      clearCfg(side);
       setResult({
         kind: side === "white" ? "white-wins" : "black-wins",
         reason: "timeout forfeit",

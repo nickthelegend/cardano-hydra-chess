@@ -1,12 +1,20 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Chessboard } from "react-chessboard";
-import { chessRules } from "../lib/rules.ts";
+import { chessRules, deriveMove, type DerivedMove } from "../lib/rules.ts";
 import type { PlayerModel } from "./usePlayer.ts";
 
 const mmss = (ms: number) => {
   const s = Math.max(0, Math.ceil(ms / 1000));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 };
+
+// per-game move history survives reloads alongside the resume cfg
+const histKey = (gameId: string, side: string) => `hydra-chess:hist:${gameId}:${side}`;
+const loadHist = (gameId: string, side: string): { fen: string; moves: DerivedMove[] } | null => {
+  try { return JSON.parse(localStorage.getItem(histKey(gameId, side)) ?? "null"); } catch { return null; }
+};
+const saveHist = (gameId: string, side: string, fen: string, moves: DerivedMove[]) =>
+  localStorage.setItem(histKey(gameId, side), JSON.stringify({ fen, moves }));
 
 export function Game({ p }: { p: PlayerModel }) {
   const [selected, setSelected] = useState<string | null>(null);
@@ -25,11 +33,45 @@ export function Game({ p }: { p: PlayerModel }) {
     p.phase === "playing" && p.game !== null &&
     p.game.toMove !== p.side && remaining !== null && remaining <= -1500;
 
+  // --- move history: derive moves by diffing confirmed FENs ------------------
+  const [moves, setMoves] = useState<DerivedMove[]>([]);
+  const histRef = useRef<{ gameId: string; fen: string } | null>(null);
+  useEffect(() => {
+    if (!p.game || !p.cfg) return;
+    const { gameId } = p.cfg;
+    const confirmedFen = p.game.fen;
+    if (!histRef.current || histRef.current.gameId !== gameId) {
+      const stored = loadHist(gameId, p.side);
+      const startFen = chessRules.initialState();
+      if (stored && stored.fen === confirmedFen) {
+        histRef.current = { gameId, fen: stored.fen };
+        setMoves(stored.moves);
+      } else {
+        histRef.current = { gameId, fen: startFen };
+        setMoves([]);
+      }
+    }
+    if (histRef.current.fen !== confirmedFen) {
+      const mv = deriveMove(histRef.current.fen, confirmedFen);
+      histRef.current = { gameId, fen: confirmedFen };
+      setMoves((ms) => {
+        const next = mv ? [...ms, mv] : ms;
+        saveHist(gameId, p.side, confirmedFen, next);
+        return next;
+      });
+    }
+  }, [p.game?.fen, p.cfg?.gameId, p.side]);
+  const lastMove = moves.length ? moves[moves.length - 1] : null;
+
   const squareStyles = useMemo(() => {
     const s: Record<string, React.CSSProperties> = {};
+    if (lastMove && !p.optimisticFen) {
+      s[lastMove.from] = { background: "rgba(242, 182, 76, .28)" };
+      s[lastMove.to] = { background: "rgba(242, 182, 76, .45)" };
+    }
     if (selected) s[selected] = { outline: "3px solid #f2b64c", outlineOffset: "-3px" };
     return s;
-  }, [selected]);
+  }, [selected, lastMove, p.optimisticFen]);
 
   const attemptMove = (from: string, to: string): boolean => {
     setSelected(null);
@@ -93,6 +135,19 @@ export function Game({ p }: { p: PlayerModel }) {
       <div className="board-wrap">
         <Chessboard options={options} />
       </div>
+
+      {moves.length > 0 && (
+        <div className="moves-panel" data-testid={`moves-${p.side}`}>
+          {moves.map((m, i) =>
+            i % 2 === 0 ? (
+              <span key={i} className="move-pair">
+                <span className="move-no">{i / 2 + 1}.</span> {m.san}
+                {moves[i + 1] ? ` ${moves[i + 1].san}` : ""}
+              </span>
+            ) : null,
+          )}
+        </div>
+      )}
 
       {p.drawOffered && (
         <div className="modal">
