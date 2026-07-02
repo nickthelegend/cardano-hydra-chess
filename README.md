@@ -19,8 +19,10 @@ cd app && pnpm install && pnpm dev  # serves :5173
 # open http://localhost:5173/?dual=1  (or ?player=white / ?player=black in two tabs)
 ```
 
-- 📄 Full design & trust model: **[DESIGN.md](DESIGN.md)**
+- 📖 **[What we built](docs/WHAT-WE-BUILT.md)** — the full story: product, architecture, verification, the eight dragons
+- 📄 Design & trust model: **[DESIGN.md](DESIGN.md)**
 - 🔒 Validator: [`onchain/validators/escrow.ak`](onchain/validators/escrow.ak)
+- 🤖 **[PROMPT.md](PROMPT.md)** — how to rebuild this whole thing with Claude (Fable 5) from two prompts
 
 ## Why Hydra
 
