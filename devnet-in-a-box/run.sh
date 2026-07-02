@@ -81,7 +81,11 @@ DOCKER
 }
 
 vendor() {
-  if [ -d "$DEMO" ] && [ -f "$DEMO/.hydra-chess-patched" ]; then return 0; fi
+  if [ -d "$DEMO" ] && [ -f "$DEMO/.hydra-chess-patched" ]; then
+    # the override is our file — keep the vendored copy in sync
+    cp "$HERE/docker-compose.override.yml" "$DEMO/docker-compose.override.yml"
+    return 0
+  fi
   say "Vendoring hydra $TAG (sparse: demo + hydra-cluster/config)…"
   rm -rf "$VENDOR"
   git clone --depth 1 --filter=blob:none --sparse --branch "$TAG" "$REPO" "$VENDOR" 2>&1 | tail -2
@@ -125,10 +129,10 @@ api_up() { # $1 = port
 }
 
 wait_hydra() {
-  say "Waiting for hydra-node APIs (4001/4002/4003)…"
+  say "Waiting for hydra-node APIs (4001/4002)…"
   for _ in $(seq 1 60); do
-    if api_up 4001 && api_up 4002 && api_up 4003; then
-      say "all three hydra-node APIs are up"
+    if api_up 4001 && api_up 4002; then
+      say "both hydra-node APIs are up"
       return 0
     fi
     sleep 2
@@ -149,8 +153,8 @@ cmd_up() {
   say "seed-devnet.sh (fund alice/bob/carol, publish Hydra scripts)…"
   ( cd "$DEMO" && bash seed-devnet.sh )
   say "HYDRA_SCRIPTS_TX_ID → $(cd "$DEMO" && cat .env 2>/dev/null || echo '?')"
-  say "Starting hydra-node-{1,2,3}…"
-  dc up -d hydra-node-1 hydra-node-2 hydra-node-3
+  say "Starting hydra-node-{1,2} (2-party head)…"
+  dc up -d hydra-node-1 hydra-node-2
   wait_hydra
   if [ "${1:-}" = "--infra" ]; then
     say "Starting ogmios (1337) + kupo (1442)…"
@@ -167,7 +171,7 @@ cmd_status() {
   dc exec -T cardano-node cardano-cli query tip --testnet-magic 42 \
     --socket-path /devnet/node.socket 2>/dev/null | jq -c '{slot,block,epoch,syncProgress}' 2>/dev/null \
     || echo "  (node not ready)"
-  for n in 1 2 3; do
+  for n in 1 2; do
     port=$((4000 + n))
     if api_up "$port"; then echo "  hydra-node-$n API :$port  ✓ up"; else echo "  hydra-node-$n API :$port  ✗ down"; fi
   done

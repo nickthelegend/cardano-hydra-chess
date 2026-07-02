@@ -1,7 +1,9 @@
 # devnet-in-a-box
 
-Local rehearsal stack for Hydra-Chess: **cardano-node + 3 hydra-nodes** (Hydra's
-official `demo/`, tag `2.1.0`), plus optional **ogmios + kupo**. Hardened for a
+Local rehearsal stack for Hydra-Chess: **cardano-node + 2 hydra-nodes** — a TRUE
+2-party head (the head = the two players) built on Hydra's official `demo/` at
+tag `2.1.0`, plus optional **ogmios + kupo**. Carol's node is parked behind the
+`threeparty` compose profile for the upstream demo. Hardened for a
 non-TTY, Apple-Silicon host.
 
 **Why 2.1.0 + a local image:** the official `hydra-node` docker images are
@@ -44,8 +46,6 @@ multi-arch cardano-node image. Expect a few minutes; re-runs are fast.
 
 ## Notes
 
-- **3-party demo** (Alice/Bob/Carol). Hydra-Chess is 2-party — a 2-node variant
-  (Alice/Bob only) comes with Phase 2; this proves the infra first.
 - `run.sh` patches the upstream seed script so it works headless and uses the
   local arm64 image (`compose exec -T`, drop `docker run -it`/`--pull always`,
   swap the ghcr image ref).

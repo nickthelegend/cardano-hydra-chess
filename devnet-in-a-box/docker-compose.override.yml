@@ -4,7 +4,11 @@
 #    amd64-only and hydra-node's embedded etcd (Go) crashes under QEMU, so the
 #    hydra services use a locally-built arm64 image (see run.sh ensure_image).
 #    cardano-node's official image is multi-arch — just pin the platform.
-# 2) Optional L1 query infra (ogmios + kupo), started via `./run.sh up --infra`.
+# 2) TRUE 2-PARTY HEAD (hydra-chess topology: the head = the two players,
+#    nobody else). hydra-node-1/2 get single-peer commands; carol's node is
+#    parked behind the `threeparty` profile (enable with COMPOSE_PROFILES for
+#    the upstream 3-party demo).
+# 3) Optional L1 query infra (ogmios + kupo), started via `./run.sh up --infra`.
 services:
   cardano-node:
     platform: linux/arm64
@@ -12,12 +16,49 @@ services:
   hydra-node-1:
     image: local/hydra-node:2.1.0
     platform: linux/arm64
+    command:
+      [ "--node-id", "1"
+      , "--api-host", "0.0.0.0"
+      , "--listen", "172.16.238.10:5001"
+      , "--monitoring-port", "6001"
+      , "--peer", "172.16.238.20:5001"
+      , "--hydra-scripts-tx-id", "${HYDRA_SCRIPTS_TX_ID}"
+      , "--hydra-signing-key", "/keys/alice.sk"
+      , "--hydra-verification-key", "/keys/bob.vk"
+      , "--cardano-signing-key", "/devnet/credentials/alice.sk"
+      , "--cardano-verification-key", "/devnet/credentials/bob.vk"
+      , "--ledger-protocol-parameters", "/devnet/protocol-parameters.json"
+      , "--testnet-magic", "42"
+      , "--node-socket", "/devnet/node.socket"
+      , "--persistence-dir", "/devnet/persistence/alice"
+      , "--contestation-period", "3s"
+      , "--deposit-period", "10s"
+      ]
   hydra-node-2:
     image: local/hydra-node:2.1.0
     platform: linux/arm64
+    command:
+      [ "--node-id", "2"
+      , "--api-host", "0.0.0.0"
+      , "--listen", "172.16.238.20:5001"
+      , "--monitoring-port", "6001"
+      , "--peer", "172.16.238.10:5001"
+      , "--hydra-scripts-tx-id", "${HYDRA_SCRIPTS_TX_ID}"
+      , "--hydra-signing-key", "/keys/bob.sk"
+      , "--hydra-verification-key", "/keys/alice.vk"
+      , "--cardano-signing-key", "/devnet/credentials/bob.sk"
+      , "--cardano-verification-key", "/devnet/credentials/alice.vk"
+      , "--ledger-protocol-parameters", "/devnet/protocol-parameters.json"
+      , "--testnet-magic", "42"
+      , "--node-socket", "/devnet/node.socket"
+      , "--persistence-dir", "/devnet/persistence/bob"
+      , "--contestation-period", "3s"
+      , "--deposit-period", "10s"
+      ]
   hydra-node-3:
     image: local/hydra-node:2.1.0
     platform: linux/arm64
+    profiles: ["threeparty"]
 
   # TUI: same local image (it bundles hydra-tui), different entrypoint.
   hydra-tui-1:

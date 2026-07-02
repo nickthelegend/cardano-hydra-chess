@@ -14,7 +14,7 @@ fanout → L1 payout). Stall past your turn time and your opponent claims the po
 ## Quickstart — play a game
 
 ```bash
-devnet-in-a-box/run.sh up --infra   # cardano-node + 3 hydra-nodes + ogmios + kupo
+devnet-in-a-box/run.sh up --infra   # cardano-node + 2 hydra-nodes (2-party head) + ogmios + kupo
 cd app && pnpm install && pnpm dev  # serves :5173
 # open http://localhost:5173/?dual=1  (or ?player=white / ?player=black in two tabs)
 ```

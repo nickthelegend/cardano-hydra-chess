@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Money-grade Hydra Head rehearsal against the local devnet (hydra 2.1.0 API):
-//   Init → commit funds (alice/bob/carol) → HeadIsOpen
+//   Init → deposit funds (alice + bob — 2-party head) → HeadIsOpen
 //   → L2 tx: alice pays bob 10 ADA inside the head (TxValid + SnapshotConfirmed)
 //   → Close → ReadyToFanout → Fanout → HeadIsFinalized
 //   → verify the L2 transfer materialized on L1.
@@ -26,7 +26,6 @@ const DEMO = process.env.DEMO_DIR ?? join(process.env.HOME, ".cache/hydra-chess/
 const NODES = [
   { name: "alice", port: 4001, fundsKey: "/devnet/credentials/alice-funds.sk", fundsVk: "/devnet/credentials/alice-funds.vk" },
   { name: "bob",   port: 4002, fundsKey: "/devnet/credentials/bob-funds.sk",   fundsVk: "/devnet/credentials/bob-funds.vk" },
-  { name: "carol", port: 4003, fundsKey: "/devnet/credentials/carol-funds.sk", fundsVk: "/devnet/credentials/carol-funds.vk" },
 ];
 const MAGIC = ["--testnet-magic", "42"];
 const SOCKET = ["--socket-path", "/devnet/node.socket"];

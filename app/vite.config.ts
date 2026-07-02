@@ -15,6 +15,20 @@ export default defineConfig({
   // MeshJS pulls Node-flavoured crypto deps (pbkdf2, readable-stream…) that
   // expect global/process/Buffer — polyfill them for the browser.
   plugins: [react(), nodePolyfills({ globals: { global: true, process: true, Buffer: true } })],
+  build: {
+    chunkSizeWarningLimit: 1200,
+    rollupOptions: {
+      output: {
+        manualChunks(id: string) {
+          if (!id.includes("node_modules")) return undefined;
+          if (id.includes("@meshsdk") || id.includes("@cardano-sdk") || id.includes("@harmoniclabs")) return "mesh";
+          if (id.includes("react")) return "react";
+          if (id.includes("chess.js")) return "chess";
+          return "vendor";
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
     proxy: {
