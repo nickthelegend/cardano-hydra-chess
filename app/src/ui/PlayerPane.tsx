@@ -1,6 +1,7 @@
 import { usePlayer } from "./usePlayer.ts";
 import { Lobby } from "./Lobby.tsx";
 import { Game } from "./Game.tsx";
+import { Console } from "./Console.tsx";
 
 const fmt = (l: number | null) => (l === null ? "…" : `${(l / 1e6).toFixed(1)} ₳`);
 
@@ -25,6 +26,7 @@ export function PlayerPane({ side }: { side: "white" | "black" }) {
       )}
 
       <div className="statusbar" data-testid={`status-${side}`}>{p.status}</div>
+      <Console side={side} logs={p.logs} />
     </section>
   );
 }

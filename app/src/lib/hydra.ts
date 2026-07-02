@@ -73,6 +73,12 @@ export class HydraNode {
     this.ws.send(JSON.stringify(input));
   }
 
+  /** Tear down the WS + listeners (client-side only; nothing on-chain). */
+  disconnect(): void {
+    this.listeners.clear();
+    this.ws?.close();
+  }
+
   // --- REST ---------------------------------------------------------------
   private async get<T>(path: string): Promise<T> {
     const r = await fetch(`${this.base}${path}`);

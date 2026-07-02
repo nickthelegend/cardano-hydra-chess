@@ -30,9 +30,11 @@ export const escrowScript = {
 };
 export const escrowAddress: string = serializePlutusScript(escrowScript, undefined, 0).address;
 
-// --- devnet protocol params (fees zeroed by seed-devnet) ----------------------
-// Only balancing-relevant fields matter; zeros make every tx fee-free.
-export const DEVNET_PARAMS: Protocol = {
+// --- protocol params for the tx BUILDER --------------------------------------
+// Balancing/fee inputs for MeshTxBuilder. The ledger enforces the real ones
+// regardless; these are LIVE-MAPPED from the head's /protocol-parameters at
+// loadCostModels() time — the constants below are only a pre-load fallback.
+const FALLBACK_PARAMS: Protocol = {
   epoch: 0,
   coinsPerUtxoSize: 0,
   priceMem: 0,
@@ -55,19 +57,47 @@ export const DEVNET_PARAMS: Protocol = {
   maxBlockExSteps: "20000000000",
   minFeeRefScriptCostPerByte: 0,
 };
+// Declared execution budget for our tiny validator (well under devnet's
+// 14M/10B max; prices are 0 in-head so the fee stays 0 — the ledger still
+// RUNS the script and checks the budget for real).
 const EXUNITS = { mem: 10_000_000, steps: 5_000_000_000 };
 
+let LIVE_PARAMS: Protocol | null = null;
+
 export const newTxBuilder = () =>
-  new MeshTxBuilder({ params: DEVNET_PARAMS });
+  new MeshTxBuilder({ params: LIVE_PARAMS ?? FALLBACK_PARAMS });
 
 // The ledger's scriptDataHash commits to the COST MODELS, so we must build
 // with the devnet's models (from the head's /protocol-parameters), not Mesh's
 // baked-in network defaults — else PPViewHashesDontMatch.
 let COST_MODELS: number[][] | "preview" = "preview";
 export async function loadCostModels(fetchPParams: () => Promise<Record<string, unknown>>): Promise<void> {
-  const pp = await fetchPParams();
+  const pp = await fetchPParams() as Record<string, any>; // cardano-cli-shaped JSON
   const cm = (pp.costModels ?? {}) as Record<string, number[]>;
   COST_MODELS = [cm.PlutusV1 ?? [], cm.PlutusV2 ?? [], cm.PlutusV3 ?? []];
+  // map the head's REAL parameters onto Mesh's Protocol shape (nothing baked in)
+  LIVE_PARAMS = {
+    ...FALLBACK_PARAMS,
+    minFeeA: pp.txFeePerByte ?? 0,
+    minFeeB: pp.txFeeFixed ?? 0,
+    priceMem: pp.executionUnitPrices?.priceMemory ?? 0,
+    priceStep: pp.executionUnitPrices?.priceSteps ?? 0,
+    // deliberately 0 for the BUILDER (not a mock): our txs balance exactly
+    // (escrow in == escrow out; changes explicit and ≥ MIN_CHANGE), and with
+    // the real utxoCostPerByte Mesh's selector demands min-UTxO headroom for a
+    // change output that doesn't exist → "UTxO Fully Depleted". The LEDGER
+    // still enforces the real minimum on every output we emit.
+    coinsPerUtxoSize: 0,
+    maxTxSize: pp.maxTxSize ?? FALLBACK_PARAMS.maxTxSize,
+    maxValSize: pp.maxValueSize ?? FALLBACK_PARAMS.maxValSize,
+    collateralPercent: pp.collateralPercentage ?? FALLBACK_PARAMS.collateralPercent,
+    maxCollateralInputs: pp.maxCollateralInputs ?? FALLBACK_PARAMS.maxCollateralInputs,
+    maxTxExMem: String(pp.maxTxExecutionUnits?.memory ?? FALLBACK_PARAMS.maxTxExMem),
+    maxTxExSteps: String(pp.maxTxExecutionUnits?.steps ?? FALLBACK_PARAMS.maxTxExSteps),
+    keyDeposit: pp.stakeAddressDeposit ?? FALLBACK_PARAMS.keyDeposit,
+    poolDeposit: pp.stakePoolDeposit ?? FALLBACK_PARAMS.poolDeposit,
+    minFeeRefScriptCostPerByte: pp.minFeeRefScriptCostPerByte ?? 0,
+  };
 }
 const applyNetwork = (b: MeshTxBuilder) =>
   b.setNetwork(COST_MODELS as unknown as Parameters<MeshTxBuilder["setNetwork"]>[0]);

@@ -13,6 +13,36 @@ import {
 } from "../lib/flows.ts";
 import { DEVNET_KEYS } from "../generated/devnetKeys.ts";
 import { GameChannel, type ChannelMsg } from "./channel.ts";
+import { onLibLog, libLog, type LibLogEntry } from "../lib/log.ts";
+
+export type ConsoleRow = { ts: number; kind: LibLogEntry["kind"]; msg: string };
+const MAX_LOG_ROWS = 300;
+
+/** Compact one-liner for a hydra WS event. */
+function describeHydraEvent(e: Record<string, any>): string | null {
+  switch (e.tag) {
+    case "Greetings": return `Greetings — headStatus: ${e.headStatus}`;
+    case "PeerConnected": return `PeerConnected ${e.peer ?? ""}`;
+    case "PeerDisconnected": return `PeerDisconnected ${e.peer ?? ""}`;
+    case "NetworkConnected": return "NetworkConnected (peer network up)";
+    case "HeadIsOpen": return "HeadIsOpen — L2 live";
+    case "CommitRecorded": return "CommitRecorded (deposit observed on L1)";
+    case "CommitApproved": return "CommitApproved (snapshot signed off)";
+    case "CommitFinalized": return "CommitFinalized (deposit is in the head)";
+    case "TxValid": return `TxValid ${String(e.transactionId ?? e.transaction?.txId ?? "").slice(0, 10)}…`;
+    case "TxInvalid": return `TxInvalid: ${JSON.stringify(e.validationError ?? "").slice(0, 120)}`;
+    case "SnapshotConfirmed": return `SnapshotConfirmed #${e.snapshot?.number ?? "?"} (multi-sig by both players)`;
+    case "PostTxOnChainFailed": return `PostTxOnChainFailed (${e.postTxError?.tag ?? "?"} — race, harmless)`;
+    case "HeadIsClosed": return `HeadIsClosed — contestation deadline ${e.contestationDeadline ?? ""}`;
+    case "ReadyToFanout": return "ReadyToFanout";
+    case "HeadIsFinalized": return "HeadIsFinalized — distributed on L1";
+    case "CommandFailed": return `CommandFailed (${e.clientInput?.tag ?? "?"})`;
+    case "IgnoredHeadInitializing": return "IgnoredHeadInitializing";
+    case "DecommitApproved": case "DecommitFinalized": case "DecommitRequested":
+      return e.tag;
+    default: return e.tag ? String(e.tag) : null;
+  }
+}
 
 // --- reload-resume: the escrow UTxO is the real game state; all we must not
 // lose across a refresh is WHICH game we're in --------------------------------
@@ -48,6 +78,7 @@ export type PlayerModel = {
   pendingSettle: { cbor: string; resultKind: string; reason: string } | null;
   drawOffered: boolean;
   error: string | null;
+  logs: ConsoleRow[];
   // actions
   createGame: (stakeAda: number, turnSeconds?: number) => void;
   joinGame: () => void;
@@ -76,6 +107,10 @@ export function usePlayer(side: Side): PlayerModel {
   const [pendingSettle, setPendingSettle] = useState<PlayerModel["pendingSettle"]>(null);
   const [drawOffered, setDrawOffered] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [logs, setLogs] = useState<ConsoleRow[]>([]);
+  const pushLog = useCallback((kind: ConsoleRow["kind"], msg: string) => {
+    setLogs((ls) => [...ls.slice(-(MAX_LOG_ROWS - 1)), { ts: Date.now(), kind, msg }]);
+  }, []);
 
   const ref = useRef<{
     node: HydraNode; l1: L1; wallet: PlayerWallet; chan: GameChannel;
@@ -91,13 +126,30 @@ export function usePlayer(side: Side): PlayerModel {
   // --- boot ------------------------------------------------------------------
   useEffect(() => {
     let dead = false;
+    const offs: Array<() => void> = [];
+    let bootNode: HydraNode | null = null;
     (async () => {
       const node = new HydraNode(side === "white" ? "/node1" : "/node2");
+      bootNode = node;
       const l1 = new L1("/kupo", "/ogmios");
       const wallet = await devnetWallet(DEVNET_KEYS[side].skeyCbor);
+      if (dead) return;
       const chan = new GameChannel();
       ref.current = { node, l1, wallet, chan, cfg: null, phase: "boot", busy: false };
       setAddress(wallet.address);
+      // console feeds: this pane's hydra WS events + this node's lib actions
+      // (unsubscribed on unmount — StrictMode double-mounts otherwise duplicate)
+      offs.push(node.onEvent((e) => {
+        if (dead) return;
+        const line = describeHydraEvent(e as Record<string, unknown>);
+        if (line) pushLog("hydra", `← ${line}`);
+      }));
+      offs.push(onLibLog((entry) => {
+        if (dead) return;
+        if (entry.src === node.base || entry.src === "*") pushLog(entry.kind, entry.msg);
+      }));
+      pushLog("app", `wallet ${wallet.address.slice(0, 28)}… (signing key in-browser)`);
+      pushLog("app", `connecting to hydra-node ${node.base} …`);
       await node.connect();
       setStatus("ensuring head open…");
       await ensureHeadOpen(node);
@@ -123,7 +175,12 @@ export function usePlayer(side: Side): PlayerModel {
       setPhase("lobby");
       setStatus("in lobby");
     })().catch(fail);
-    return () => { dead = true; ref.current?.chan.close(); };
+    return () => {
+      dead = true;
+      for (const off of offs) off();
+      bootNode?.disconnect();
+      ref.current?.chan.close();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [side]);
 
@@ -207,6 +264,7 @@ export function usePlayer(side: Side): PlayerModel {
           if (side === "black" && r.cfg?.gameId === m.gameId) {
             setStatus("counter-signing game start…");
             setPhase("starting");
+            pushLog("tx", "received half-signed game-start from opponent — adding my signature");
             const full = await r.wallet.signTx(m.cbor, true);
             await submitAndAwait(r.node, full, m.gameId, (e) => e !== null, "escrow created");
             setStatus("escrow live — game on!");
@@ -248,6 +306,7 @@ export function usePlayer(side: Side): PlayerModel {
     if (!r?.cfg) return;
     setStatus("building settlement…");
     const unsigned = await buildSettleFromSnapshot(r.node, r.cfg, res, r.wallet.address);
+    pushLog("tx", `SETTLE built (${res.kind} by ${res.reason}) — signing my half, sending to opponent`);
     const half = await r.wallet.signTx(unsigned, true);
     r.chan.send({ t: "settle-tx", gameId: r.cfg.gameId, cbor: half, resultKind: res.kind, reason: res.reason });
     setPhase("settling");
@@ -359,6 +418,7 @@ export function usePlayer(side: Side): PlayerModel {
     if (!r?.cfg || !pendingSettle) return;
     (async () => {
       setStatus("signing settlement…");
+      pushLog("tx", "co-signing settlement (2-of-2) — my signature releases the pot");
       const full = await r.wallet.signTx(pendingSettle.cbor, true);
       await submitAndAwait(r.node, full, r.cfg!.gameId, (e) => e === null, "escrow spent");
       clearCfg(side);
@@ -398,9 +458,9 @@ export function usePlayer(side: Side): PlayerModel {
 
   return useMemo(() => ({
     side, phase, status, headTag, l1Balance, inHeadBalance, address,
-    game, cfg, optimisticFen, result, pendingSettle, drawOffered, error, offeredCfg,
+    game, cfg, optimisticFen, result, pendingSettle, drawOffered, error, offeredCfg, logs,
     createGame, joinGame, tryMove, resign, offerDraw, acceptDraw, signSettle, claimPot, closeHead,
   }), [side, phase, status, headTag, l1Balance, inHeadBalance, address, game, cfg,
-    optimisticFen, result, pendingSettle, drawOffered, error, offeredCfg,
+    optimisticFen, result, pendingSettle, drawOffered, error, offeredCfg, logs,
     createGame, joinGame, tryMove, resign, offerDraw, acceptDraw, signSettle, claimPot, closeHead]);
 }

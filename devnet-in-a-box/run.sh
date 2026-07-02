@@ -91,6 +91,11 @@ vendor() {
   git clone --depth 1 --filter=blob:none --sparse --branch "$TAG" "$REPO" "$VENDOR" 2>&1 | tail -2
   git -C "$VENDOR" sparse-checkout set demo hydra-cluster/config >/dev/null
 
+  say "Patching genesis: epochLength 5 → 43200 (0.5s epochs break the ledger's
+       time-forecast horizon — script txs with validity bounds start failing
+       with OutsideForecast ~11min after node start)…"
+  sed -i '' 's/"epochLength": 5,/"epochLength": 43200,/' "$VENDOR/hydra-cluster/config/devnet/genesis-shelley.json"
+
   say "Patching seed-devnet.sh for a non-TTY host + local arm64 image…"
   # compose exec needs -T (no pseudo-tty); `docker run -it` must drop -it;
   # publish-scripts must use the local arm64 image (ghcr is amd64-only)
