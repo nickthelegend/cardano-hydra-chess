@@ -45,6 +45,26 @@ export class L1 {
     return Object.values(u).reduce((s, o) => s + o.value.lovelace, 0);
   }
 
+  /** Shelley genesis slot parameters (for slot ↔ POSIX-ms conversion). */
+  async slotConfig(): Promise<{ systemStartMs: number; slotLengthMs: number }> {
+    const r = await fetch(this.ogmiosBase, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        method: "queryNetwork/genesisConfiguration",
+        params: { era: "shelley" },
+        id: 1,
+      }),
+    });
+    const j = await r.json();
+    if (j.error) throw new Error(`ogmios genesisConfiguration: ${JSON.stringify(j.error).slice(0, 200)}`);
+    return {
+      systemStartMs: Date.parse(j.result.startTime),
+      slotLengthMs: j.result.slotLength.milliseconds,
+    };
+  }
+
   /** Submit a signed tx (cborHex) to L1 via ogmios JSON-RPC over HTTP. */
   async submit(cborHex: string): Promise<string> {
     const r = await fetch(this.ogmiosBase, {

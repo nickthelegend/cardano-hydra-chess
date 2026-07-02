@@ -4,11 +4,12 @@ import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { HydraNode, lovelaceAt, type HeadTag } from "../lib/hydra.ts";
 import { L1 } from "../lib/l1.ts";
 import { devnetWallet, asEnvelope, type PlayerWallet } from "../lib/wallet.ts";
-import { findEscrow, loadCostModels, type GameState, type Side } from "../lib/escrow.ts";
+import { findEscrow, type GameState, type Side } from "../lib/escrow.ts";
 import { chessRules, type GameResult } from "../lib/rules.ts";
 import {
   ensureHeadOpen, depositStake, buildGameStartFromSnapshot, submitAndAwait,
-  playMove, buildSettleFromSnapshot, closeAndFanout, initialGameState, type GameConfig,
+  playMove, buildSettleFromSnapshot, closeAndFanout, claimTimeout,
+  loadChainConfig, type GameConfig,
 } from "../lib/flows.ts";
 import { DEVNET_KEYS } from "../generated/devnetKeys.ts";
 import { GameChannel, type ChannelMsg } from "./channel.ts";
@@ -33,13 +34,14 @@ export type PlayerModel = {
   drawOffered: boolean;
   error: string | null;
   // actions
-  createGame: (stakeAda: number) => void;
+  createGame: (stakeAda: number, turnSeconds?: number) => void;
   joinGame: () => void;
   tryMove: (from: string, to: string) => boolean;
   resign: () => void;
   offerDraw: () => void;
   acceptDraw: () => void;
   signSettle: () => void;
+  claimPot: () => void;
   closeHead: () => void;
   offeredCfg: GameConfig | null;
 };
@@ -84,7 +86,7 @@ export function usePlayer(side: Side): PlayerModel {
       await node.connect();
       setStatus("ensuring head open…");
       await ensureHeadOpen(node);
-      await loadCostModels(() => node.protocolParameters());
+      await loadChainConfig(node, l1);
       if (dead) return;
       setPhase("lobby");
       setStatus("in lobby");
@@ -123,6 +125,23 @@ export function usePlayer(side: Side): PlayerModel {
             // escrow gone = settle landed
             setPhase("settled");
             setStatus("pot paid in-head — close the head to settle on L1");
+          } else if (r.phase === "playing") {
+            // escrow vanished mid-game = a TIMEOUT claim landed. Whoever was
+            // on the clock forfeited (that's the only unilateral spend).
+            setGame((g) => {
+              if (g) {
+                const iForfeited = g.toMove === side;
+                setResult({
+                  kind: iForfeited
+                    ? side === "white" ? "black-wins" : "white-wins"
+                    : side === "white" ? "white-wins" : "black-wins",
+                  reason: "timeout forfeit",
+                });
+              }
+              return g;
+            });
+            setPhase("settled");
+            setStatus("timeout claim executed — close the head to settle on L1");
           }
         }
       } catch { /* transient */ }
@@ -215,18 +234,19 @@ export function usePlayer(side: Side): PlayerModel {
   }, [phase, result?.kind]);
 
   // --- actions -----------------------------------------------------------------
-  const createGame = useCallback((stakeAda: number) => {
+  const createGame = useCallback((stakeAda: number, turnSeconds = 300) => {
     const r = ref.current;
     if (!r || side !== "white") return;
     (async () => {
       setPhase("funding");
       const stake = Math.round(stakeAda * 1e6);
+      const turnMs = Math.max(15, turnSeconds) * 1000;
       setStatus("depositing stake into the head…");
       await depositStake(r.node, r.l1, r.wallet, stake + 2_000_000);
       const gameId = Array.from(crypto.getRandomValues(new Uint8Array(8)))
         .map((b) => b.toString(16).padStart(2, "0")).join("");
       const newCfg: GameConfig = {
-        gameId, stake,
+        gameId, stake, turnMs,
         whiteAddress: r.wallet.address, blackAddress: "",
         whitePkh: r.wallet.pkh, blackPkh: "",
       };
@@ -314,6 +334,21 @@ export function usePlayer(side: Side): PlayerModel {
     })().catch(fail);
   }, [pendingSettle, fail]);
 
+  const claimPot = useCallback(() => {
+    const r = ref.current;
+    if (!r?.cfg) return;
+    (async () => {
+      setStatus("claiming the pot — opponent timed out…");
+      await claimTimeout(r.node, r.wallet, side, r.cfg!.gameId);
+      setResult({
+        kind: side === "white" ? "white-wins" : "black-wins",
+        reason: "timeout forfeit",
+      });
+      setPhase("settled");
+      setStatus("pot claimed — close the head to settle on L1");
+    })().catch((e) => setStatus(`claim failed: ${(e as Error).message}`));
+  }, [side]);
+
   const closeHead = useCallback(() => {
     const r = ref.current;
     if (!r) return;
@@ -329,8 +364,8 @@ export function usePlayer(side: Side): PlayerModel {
   return useMemo(() => ({
     side, phase, status, headTag, l1Balance, inHeadBalance, address,
     game, cfg, optimisticFen, result, pendingSettle, drawOffered, error, offeredCfg,
-    createGame, joinGame, tryMove, resign, offerDraw, acceptDraw, signSettle, closeHead,
+    createGame, joinGame, tryMove, resign, offerDraw, acceptDraw, signSettle, claimPot, closeHead,
   }), [side, phase, status, headTag, l1Balance, inHeadBalance, address, game, cfg,
     optimisticFen, result, pendingSettle, drawOffered, error, offeredCfg,
-    createGame, joinGame, tryMove, resign, offerDraw, acceptDraw, signSettle, closeHead]);
+    createGame, joinGame, tryMove, resign, offerDraw, acceptDraw, signSettle, claimPot, closeHead]);
 }

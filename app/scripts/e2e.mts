@@ -1,29 +1,33 @@
 #!/usr/bin/env node --experimental-strip-types
-// Headless end-to-end: a full WAGERED chess game over Hydra, using the exact
-// same lib the UI uses. GREEN = the game is playable and the money is real.
+// Headless end-to-end, TWO scenarios through the exact lib the UI uses:
 //
-//   ensure head open → both players deposit → game-start (2-sig) locks 2×stake
-//   into the Aiken escrow → Fool's mate (4 moves, each an L2 script tx)
-//   → chess.js declares black-wins → SETTLE (2-of-2) pays bob the pot
-//   → Close → Fanout → verify L1 deltas: alice -stake, bob +stake.
+//  A. CHECKMATE  — deposits → game-start (2-sig) → Fool's mate (4 L2 script
+//     txs) → SETTLE (2-of-2) pays the winner → Close → Fanout → L1 deltas.
+//  B. TIMEOUT    — fresh head → game-start with a 15s turn clock → white moves
+//     → black STALLS → an early claim is REJECTED on-chain (proves in-head
+//     validity-range enforcement) → past the deadline the claim SUCCEEDS →
+//     Close → Fanout → L1 deltas.
+//
+// GREEN = the game is playable AND the pot is unfreezable.
 import { webcrypto } from "node:crypto";
 import { HydraNode, lovelaceAt } from "../src/lib/hydra.ts";
 import { L1 } from "../src/lib/l1.ts";
 import { devnetWallet, asEnvelope } from "../src/lib/wallet.ts";
-import { escrowAddress, findEscrow } from "../src/lib/escrow.ts";
+import { escrowAddress, findEscrow, buildTimeout, findOwnUtxo } from "../src/lib/escrow.ts";
 import { chessRules } from "../src/lib/rules.ts";
 import {
   ensureHeadOpen, depositStake, buildGameStartFromSnapshot, submitAndAwait,
-  playMove, buildSettleFromSnapshot, closeAndFanout, type GameConfig,
+  playMove, buildSettleFromSnapshot, closeAndFanout, claimTimeout,
+  loadChainConfig, type GameConfig,
 } from "../src/lib/flows.ts";
 import { DEVNET_KEYS } from "../src/generated/devnetKeys.ts";
 
 const log = (m: string) => console.log(`▸ ${m}`);
-// note: explicit function-type annotation on the const enables TS control-flow
-// narrowing after `fail(...)` calls (never-returning CFA)
 const fail: (m: string) => never = (m) => { console.error(`✗ RED: ${m}`); process.exit(1); };
+const gameId = () => Array.from(webcrypto.getRandomValues(new Uint8Array(8)))
+  .map((b) => b.toString(16).padStart(2, "0")).join("");
 
-const STAKE = 10_000_000; // 10 tADA each — pot 20
+const STAKE = 10_000_000;
 
 const aliceNode = new HydraNode("http://127.0.0.1:4001");
 const bobNode = new HydraNode("http://127.0.0.1:4002");
@@ -31,77 +35,114 @@ const l1 = new L1("http://127.0.0.1:1442", "http://127.0.0.1:1337");
 
 const white = await devnetWallet(DEVNET_KEYS.white.skeyCbor); // alice
 const black = await devnetWallet(DEVNET_KEYS.black.skeyCbor); // bob
-log(`white(alice) ${white.address.slice(0, 24)}… pkh ${white.pkh.slice(0, 12)}…`);
-log(`black(bob)   ${black.address.slice(0, 24)}… pkh ${black.pkh.slice(0, 12)}…`);
-log(`escrow       ${escrowAddress}`);
+log(`white(alice) ${white.address.slice(0, 24)}…  black(bob) ${black.address.slice(0, 24)}…`);
+log(`escrow ${escrowAddress}`);
 
 await Promise.all([aliceNode.connect(), bobNode.connect()]);
-
-const l1Before = { alice: await l1.lovelaceAt(white.address), bob: await l1.lovelaceAt(black.address) };
-log(`L1 before: alice ${l1Before.alice / 1e6} ADA, bob ${l1Before.bob / 1e6} ADA`);
-
-log("ensuring head open…");
 await ensureHeadOpen(aliceNode);
-const { loadCostModels } = await import("../src/lib/escrow.ts");
-await loadCostModels(() => aliceNode.protocolParameters());
+await loadChainConfig(aliceNode, l1);
 
-log("deposits…");
-await depositStake(aliceNode, l1, white, STAKE);
-await depositStake(bobNode, l1, black, STAKE);
-log("both players funded in-head ✓");
+const balances = async () => ({
+  alice: await l1.lovelaceAt(white.address),
+  bob: await l1.lovelaceAt(black.address),
+});
 
-const gameId = Array.from(webcrypto.getRandomValues(new Uint8Array(8)))
-  .map((b) => b.toString(16).padStart(2, "0")).join("");
-const cfg: GameConfig = {
-  gameId, stake: STAKE,
-  whiteAddress: white.address, blackAddress: black.address,
-  whitePkh: white.pkh, blackPkh: black.pkh,
-};
-log(`game ${gameId}, stake ${STAKE / 1e6} ADA each`);
+async function setupGame(turnMs: number): Promise<GameConfig> {
+  await ensureHeadOpen(aliceNode);
+  await depositStake(aliceNode, l1, white, STAKE + 2_000_000);
+  await depositStake(bobNode, l1, black, STAKE + 2_000_000);
+  const cfg: GameConfig = {
+    gameId: gameId(), stake: STAKE, turnMs,
+    whiteAddress: white.address, blackAddress: black.address,
+    whitePkh: white.pkh, blackPkh: black.pkh,
+  };
+  const unsigned = await buildGameStartFromSnapshot(aliceNode, cfg);
+  const half = await white.signTx(unsigned, true);
+  const full = await black.signTx(half, true);
+  const started = await submitAndAwait(bobNode, full, cfg.gameId, (e) => e !== null, "escrow created");
+  if (!started || started.lovelace !== 2 * STAKE) fail("escrow not created correctly");
+  log(`★ escrow live — game ${cfg.gameId}, pot ${started.lovelace / 1e6} ADA, turn ${turnMs / 1000}s`);
+  return cfg;
+}
 
-log("game-start: build (white) → sign white → sign black → submit…");
-const unsignedStart = await buildGameStartFromSnapshot(aliceNode, cfg);
-const half = await white.signTx(unsignedStart, true);
-const full = await black.signTx(half, true);
-const started = await submitAndAwait(bobNode, full, gameId, (e) => e !== null, "escrow UTxO created");
-if (!started || started.lovelace !== 2 * STAKE) fail(`escrow wrong: ${JSON.stringify(started)}`);
-log(`★ escrow live with pot ${started.lovelace / 1e6} ADA, white to move`);
+// ═══ Scenario A: checkmate ══════════════════════════════════════════════════
+log("═══ scenario A: checkmate → settle ═══");
+const balA0 = await balances();
+const cfgA = await setupGame(5 * 60_000);
 
-// Fool's mate: 1.f3 e5 2.g4 Qh4#
 const moves: Array<[HydraNode, typeof white, "white" | "black", string, string]> = [
   [aliceNode, white, "white", "f2", "f3"],
   [bobNode,   black, "black", "e7", "e5"],
   [aliceNode, white, "white", "g2", "g4"],
   [bobNode,   black, "black", "d8", "h4"],
 ];
-let lastState = started.state;
+let last = null as Awaited<ReturnType<typeof playMove>> | null;
 for (const [node, wallet, side, from, to] of moves) {
   const t = Date.now();
-  lastState = await playMove(node, wallet, side, gameId, from, to);
-  log(`move ${from}→${to} confirmed in-head (${Date.now() - t}ms) — fen: ${lastState.fen.split(" ")[0]}`);
+  last = await playMove(node, wallet, side, cfgA.gameId, from, to);
+  log(`move ${from}→${to} confirmed (${Date.now() - t}ms)`);
 }
-
-const result = chessRules.outcome(lastState.fen);
-if (!result || result.kind !== "black-wins") fail(`expected black-wins by mate, got ${JSON.stringify(result)}`);
+const result = chessRules.outcome(last!.fen);
+if (!result || result.kind !== "black-wins") fail(`expected black-wins, got ${JSON.stringify(result)}`);
 log(`♛ ${result.kind} by ${result.reason}`);
 
-log("SETTLE: build (black/winner) → sign black → sign white → submit…");
-const unsignedSettle = await buildSettleFromSnapshot(bobNode, cfg, result, black.address);
-const settleHalf = await black.signTx(unsignedSettle, true);
-const settleFull = await white.signTx(settleHalf, true);
-await submitAndAwait(bobNode, settleFull, gameId, (e) => e === null, "escrow spent (pot paid)");
-const postSettle = await bobNode.snapshotUtxo();
-log(`pot paid in-head: bob now holds ${lovelaceAt(postSettle, black.address) / 1e6} ADA in-head`);
-
-log("Close → Fanout…");
+const settleUnsigned = await buildSettleFromSnapshot(bobNode, cfgA, result, black.address);
+const settleFull = await white.signTx(await black.signTx(settleUnsigned, true), true);
+await submitAndAwait(bobNode, settleFull, cfgA.gameId, (e) => e === null, "escrow settled");
+log("pot paid in-head — closing…");
 await closeAndFanout(aliceNode);
 
-const l1After = { alice: await l1.lovelaceAt(white.address), bob: await l1.lovelaceAt(black.address) };
-log(`L1 after:  alice ${l1After.alice / 1e6} ADA, bob ${l1After.bob / 1e6} ADA`);
-const dA = l1After.alice - l1Before.alice;
-const dB = l1After.bob - l1Before.bob;
-if (dA !== -STAKE) fail(`alice delta ${dA} ≠ ${-STAKE}`);
-if (dB !== STAKE) fail(`bob delta ${dB} ≠ ${STAKE}`);
+const balA1 = await balances();
+if (balA1.alice - balA0.alice !== -STAKE) fail(`A: alice delta ${balA1.alice - balA0.alice} ≠ ${-STAKE}`);
+if (balA1.bob - balA0.bob !== STAKE) fail(`A: bob delta ${balA1.bob - balA0.bob} ≠ ${STAKE}`);
+log(`✔ scenario A settled on L1: alice ${-STAKE / 1e6}, bob +${STAKE / 1e6} ADA`);
 
-console.log(`\n✅ GREEN: full wagered chess game on Hydra — bob won ${STAKE / 1e6} ADA from alice, settled on L1.`);
+// ═══ Scenario B: stall → timeout forfeit ════════════════════════════════════
+log("═══ scenario B: stall → timeout claim ═══");
+const TURN = 15_000;
+const balB0 = await balances();
+const cfgB = await setupGame(TURN);
+
+await playMove(aliceNode, white, "white", cfgB.gameId, "e2", "e4");
+log("white played e2→e4 — black now STALLS…");
+
+// (1) prove the ledger rejects an EARLY claim: craft a timeout tx whose lower
+// bound is now (before black's deadline) — the validator must refuse it
+{
+  const snap = await aliceNode.snapshotUtxo();
+  const escrow = findEscrow(snap, cfgB.gameId);
+  if (!escrow) fail("B: escrow missing");
+  const coll = findOwnUtxo(snap, white.address);
+  if (!coll) fail("B: no collateral");
+  const early = await buildTimeout({
+    escrow: { ...escrow, state: { ...escrow.state, deadline: Date.now() - 5_000 } }, // forged deadline → early lower bound
+    claimantPkh: white.pkh, claimantAddress: white.address,
+    collateral: { txHash: coll.txHash, index: coll.index, lovelace: coll.entry.value.lovelace, address: white.address },
+  });
+  const signedEarly = await white.signTx(early.cbor, true);
+  const verdict = await new Promise<string>((resolve) => {
+    const t = setTimeout(() => resolve("no-response"), 15_000);
+    aliceNode.waitFor((e) => e.tag === "TxInvalid" || e.tag === "SnapshotConfirmed", "verdict", 15_000)
+      .then((e) => { clearTimeout(t); resolve(e.tag as string); })
+      .catch(() => resolve("no-response"));
+    aliceNode.newTx(asEnvelope(signedEarly));
+  });
+  if (verdict !== "TxInvalid") fail(`B: early claim should be TxInvalid, got ${verdict}`);
+  log("✔ early claim rejected on-chain (validity range enforced in-head)");
+}
+
+// (2) wait out black's clock, then claim for real
+const snapB = await aliceNode.snapshotUtxo();
+const deadline = findEscrow(snapB, cfgB.gameId)!.state.deadline;
+log(`waiting out black's clock (${Math.max(0, deadline - Date.now()) / 1000}s + margin)…`);
+await claimTimeout(aliceNode, white, "white", cfgB.gameId);
+log("★ pot claimed by white — stalled opponent forfeited");
+
+await closeAndFanout(aliceNode);
+const balB1 = await balances();
+if (balB1.alice - balB0.alice !== STAKE) fail(`B: alice delta ${balB1.alice - balB0.alice} ≠ ${STAKE}`);
+if (balB1.bob - balB0.bob !== -STAKE) fail(`B: bob delta ${balB1.bob - balB0.bob} ≠ ${-STAKE}`);
+log(`✔ scenario B settled on L1: alice +${STAKE / 1e6}, bob ${-STAKE / 1e6} ADA`);
+
+console.log("\n✅ GREEN ×2: checkmate settles AND a stalled opponent forfeits — the pot is unfreezable.");
 process.exit(0);

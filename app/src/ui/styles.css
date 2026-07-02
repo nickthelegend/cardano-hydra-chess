@@ -47,6 +47,14 @@ body {
 .side-chip { color: var(--text); font-weight: 600; }
 .chip.pot { color: var(--accent); border-color: var(--accent); }
 .chip.turn.mine { color: var(--green); border-color: var(--green); }
+.chip.clock { font-variant-numeric: tabular-nums; }
+.chip.clock.low { color: var(--red); border-color: var(--red); animation: pulse 1s ease-in-out infinite; }
+
+.claim-strip {
+  display: flex; align-items: center; gap: 10px;
+  background: #2a2113; border: 1px solid var(--accent); border-radius: 8px;
+  padding: 8px 12px; font-size: 13px;
+}
 
 .lobby { display: flex; flex-direction: column; gap: 14px; flex: 1; }
 .board-placeholder {
@@ -56,8 +64,9 @@ body {
 .big-piece { font-size: 96px; opacity: .35; }
 .lobby-controls { display: flex; flex-direction: column; gap: 10px; }
 .lobby-controls label { display: flex; align-items: center; gap: 10px; color: var(--muted); }
-.lobby-controls input {
-  width: 90px; background: var(--panel-2); color: var(--text);
+.lobby-controls input,
+.lobby-controls select {
+  width: 130px; background: var(--panel-2); color: var(--text);
   border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; font-size: 14px;
 }
 button {

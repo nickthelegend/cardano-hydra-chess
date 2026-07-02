@@ -4,9 +4,12 @@ Two players play **chess inside a Cardano Hydra Head (L2)**, wagering ADA that s
 trustlessly — winner takes the pot. Every move is an L2 Plutus transaction; the
 on-chain layer is game-agnostic, so other turn-based board games can follow.
 
-**Status: v1 PLAYABLE.** Full wagered games verified end-to-end on the local devnet —
-headless (`pnpm e2e`) and in-browser (two-pane UI: stake → escrow → click-to-move →
-checkmate → 2-of-2 settle → fanout → L1 payout).
+**Status: v2 PLAYABLE — the pot is unfreezable.** Full wagered games verified
+end-to-end on the local devnet, headless (`pnpm e2e`, checkmate **and**
+timeout-forfeit scenarios) and in-browser (two-pane UI: stake → escrow →
+click-to-move with a live turn clock → checkmate or timeout claim → settle →
+fanout → L1 payout). Stall past your turn time and your opponent claims the pot
+— in-head, or on L1 after fanout if you kill your node.
 
 ## Quickstart — play a game
 
@@ -23,9 +26,11 @@ cd app && pnpm install && pnpm dev  # serves :5173
 
 Chess doesn't need money — but a *wager* does need trusted settlement, and that's what
 Hydra provides cheaply on L2. Moves are validated off-chain (`chess.js`); the on-chain
-escrow only guards the pot: **MOVE** conserves funds (1 sig), **SETTLE** pays out
-(2-of-2). The pot can never be stolen, only frozen if someone refuses to sign
-(a documented v1 limit). See [DESIGN.md](DESIGN.md).
+escrow only guards the pot: **MOVE** conserves funds and the clock (1 sig), **SETTLE**
+pays out cooperatively (2-of-2), **TIMEOUT** forfeits a staller (1 sig, past the
+on-chain deadline). The pot can never be stolen — and never frozen: the escrow UTxO
+fans out to L1 with its datum, so the timeout path survives a dead peer.
+See [DESIGN.md](DESIGN.md).
 
 ## Layout
 

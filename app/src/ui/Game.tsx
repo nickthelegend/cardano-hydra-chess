@@ -1,13 +1,29 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Chessboard } from "react-chessboard";
 import { chessRules } from "../lib/rules.ts";
 import type { PlayerModel } from "./usePlayer.ts";
 
+const mmss = (ms: number) => {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+};
+
 export function Game({ p }: { p: PlayerModel }) {
   const [selected, setSelected] = useState<string | null>(null);
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(t);
+  }, []);
+
   const fen = p.optimisticFen ?? p.game?.fen ?? chessRules.initialState();
   const myTurn = p.phase === "playing" && !p.optimisticFen && p.game?.toMove === p.side;
   const pot = p.game ? (p.game.stake * 2) / 1e6 : 0;
+  const remaining = p.game ? p.game.deadline - now : null;
+  // opponent is on the clock and it ran out → I can claim the pot
+  const canClaim =
+    p.phase === "playing" && p.game !== null &&
+    p.game.toMove !== p.side && remaining !== null && remaining <= -1500;
 
   const squareStyles = useMemo(() => {
     const s: Record<string, React.CSSProperties> = {};
@@ -48,6 +64,15 @@ export function Game({ p }: { p: PlayerModel }) {
             : p.optimisticFen ? "confirming…"
             : p.game?.toMove === p.side ? "your move" : "opponent's move"}
         </span>
+        {p.phase === "playing" && remaining !== null && !p.result && (
+          <span
+            className={`chip clock ${remaining < 15_000 ? "low" : ""}`}
+            data-testid={`clock-${p.side}`}
+            title={p.game?.toMove === p.side ? "your clock" : "opponent's clock"}
+          >
+            ⏱ {mmss(remaining)}
+          </span>
+        )}
         {p.phase === "playing" && (
           <span className="actions">
             <button className="ghost" data-testid={`resign-${p.side}`} onClick={p.resign}>resign</button>
@@ -55,6 +80,15 @@ export function Game({ p }: { p: PlayerModel }) {
           </span>
         )}
       </div>
+
+      {canClaim && (
+        <div className="claim-strip" data-testid={`claim-strip-${p.side}`}>
+          ⏱ opponent's clock ran out —
+          <button className="primary" data-testid={`claim-pot-${p.side}`} onClick={p.claimPot}>
+            claim the pot ({pot} ₳)
+          </button>
+        </div>
+      )}
 
       <div className="board-wrap">
         <Chessboard options={options} />

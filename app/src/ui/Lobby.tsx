@@ -3,6 +3,7 @@ import type { PlayerModel } from "./usePlayer.ts";
 
 export function Lobby({ p }: { p: PlayerModel }) {
   const [stake, setStake] = useState(10);
+  const [turnSeconds, setTurnSeconds] = useState(300);
   const busy = p.phase === "funding" || p.phase === "waiting" || p.phase === "boot";
 
   return (
@@ -22,13 +23,28 @@ export function Lobby({ p }: { p: PlayerModel }) {
               onChange={(e) => setStake(Number(e.target.value))} disabled={busy}
             />
           </label>
+          <label>
+            turn time
+            <select
+              value={turnSeconds} data-testid="turn-select" disabled={busy}
+              onChange={(e) => setTurnSeconds(Number(e.target.value))}
+            >
+              <option value={30}>30s / move</option>
+              <option value={60}>1 min / move</option>
+              <option value={300}>5 min / move</option>
+              <option value={1800}>30 min / move</option>
+            </select>
+          </label>
           <button
             className="primary" data-testid="create-game"
-            onClick={() => p.createGame(stake)} disabled={busy || p.phase !== "lobby"}
+            onClick={() => p.createGame(stake, turnSeconds)} disabled={busy || p.phase !== "lobby"}
           >
             {p.phase === "waiting" ? "waiting for opponent…" : `create game · ${stake} ₳`}
           </button>
-          <p className="hint">the pot ({stake * 2} ₳) locks into the Aiken escrow; winner takes it.</p>
+          <p className="hint">
+            the pot ({stake * 2} ₳) locks into the Aiken escrow; winner takes it.
+            stall past your turn time and your opponent claims it.
+          </p>
         </div>
       ) : (
         <div className="lobby-controls">

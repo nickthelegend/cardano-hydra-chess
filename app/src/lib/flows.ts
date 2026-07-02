@@ -6,10 +6,17 @@ import { HydraNode, waitHeadTag, waitSnapshot, lovelaceAt, type UTxOMap } from "
 import { L1 } from "./l1.ts";
 import { type PlayerWallet, asEnvelope } from "./wallet.ts";
 import {
-  buildGameStart, buildMove, buildSettle, findEscrow, findOwnUtxo,
+  buildGameStart, buildMove, buildSettle, buildTimeout, findEscrow, findOwnUtxo,
+  loadCostModels, setSlotConfig, slotToPosix,
   type EscrowUtxo, type GameState, type Side,
 } from "./escrow.ts";
 import { chessRules, type GameResult } from "./rules.ts";
+
+/** One-shot chain setup: cost models (script-data hash) + slot config (validity). */
+export async function loadChainConfig(node: HydraNode, l1: L1): Promise<void> {
+  await loadCostModels(() => node.protocolParameters());
+  setSlotConfig(await l1.slotConfig());
+}
 
 export async function ensureHeadOpen(node: HydraNode): Promise<void> {
   const tag = await node.headTag();
@@ -41,6 +48,7 @@ export async function depositStake(
 export type GameConfig = {
   gameId: string;          // hex nonce
   stake: number;           // lovelace per player
+  turnMs: number;          // per-move allowance (drives the timeout-forfeit)
   whiteAddress: string;
   blackAddress: string;
   whitePkh: string;
@@ -54,6 +62,9 @@ export const initialGameState = (cfg: GameConfig): GameState => ({
   toMove: "white",
   fen: chessRules.initialState(),
   gameId: cfg.gameId,
+  turnMs: cfg.turnMs,
+  // white's first clock starts now, plus grace for the 2-sig handshake
+  deadline: Date.now() + cfg.turnMs + 30_000,
 });
 
 /** Build the unsigned game-start tx from the current snapshot. */
@@ -95,17 +106,39 @@ export async function playMove(
   if (escrow.state.toMove !== mySide) throw new Error("not your turn");
   const nextFen = chessRules.applyMove(escrow.state.fen, from, to, promotion);
   if (!nextFen) throw new Error(`illegal move ${from}→${to}`);
-  const next: GameState = { ...escrow.state, toMove: mySide === "white" ? "black" : "white", fen: nextFen };
   const collateral = findOwnUtxo(snap, wallet.address);
   if (!collateral) throw new Error("no in-head UTxO to use as collateral");
-  const unsigned = await buildMove({
-    escrow, next, moverPkh: wallet.pkh,
+  const { cbor } = await buildMove({
+    escrow, nextFen, moverPkh: wallet.pkh,
     collateral: { txHash: collateral.txHash, index: collateral.index, lovelace: collateral.entry.value.lovelace, address: wallet.address },
   });
-  const signed = await wallet.signTx(unsigned, true);
+  const signed = await wallet.signTx(cbor, true);
   const after = await submitAndAwait(node, signed, gameId, (e) => e !== null && e.state.fen === nextFen, `move ${from}${to} confirmed`);
   if (!after) throw new Error("move did not confirm");
   return after.state;
+}
+
+/** Claim the pot from a stalled opponent (their deadline has passed).
+ *  Waits until the chain time is past the tx's lower bound, then submits. */
+export async function claimTimeout(
+  node: HydraNode, wallet: PlayerWallet, mySide: Side, gameId: string,
+): Promise<void> {
+  const snap = await node.snapshotUtxo();
+  const escrow = findEscrow(snap, gameId);
+  if (!escrow) throw new Error("no escrow UTxO for this game");
+  if (escrow.state.toMove === mySide) throw new Error("it's YOUR move — you can't claim a timeout on yourself");
+  const collateral = findOwnUtxo(snap, wallet.address);
+  if (!collateral) throw new Error("no in-head UTxO to use as collateral");
+  const { cbor, lowerSlot } = await buildTimeout({
+    escrow, claimantPkh: wallet.pkh, claimantAddress: wallet.address,
+    collateral: { txHash: collateral.txHash, index: collateral.index, lovelace: collateral.entry.value.lovelace, address: wallet.address },
+  });
+  // don't submit before the head's clock reaches the lower bound (+ margin)
+  const readyAt = slotToPosix(lowerSlot) + 1_000;
+  const wait = readyAt - Date.now();
+  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+  const signed = await wallet.signTx(cbor, true);
+  await submitAndAwait(node, signed, gameId, (e) => e === null, "timeout claimed (escrow spent)");
 }
 
 /** Build the unsigned SETTLE tx paying out per result. */

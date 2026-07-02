@@ -11,6 +11,7 @@ import {
   serializePlutusScript,
   mConStr0,
   mConStr1,
+  mConStr2,
   stringToHex,
   hexToString,
   type Protocol,
@@ -71,15 +72,36 @@ export async function loadCostModels(fetchPParams: () => Promise<Record<string, 
 const applyNetwork = (b: MeshTxBuilder) =>
   b.setNetwork(COST_MODELS as unknown as Parameters<MeshTxBuilder["setNetwork"]>[0]);
 
+// Slot ↔ POSIX-ms conversion (validators compare POSIX ms; txs declare slots).
+// Loaded once from ogmios' genesisConfiguration (systemStart is re-stamped on
+// every devnet prepare, so it can never be baked in).
+export type SlotConfig = { systemStartMs: number; slotLengthMs: number };
+let SLOTS: SlotConfig | null = null;
+export function setSlotConfig(cfg: SlotConfig): void { SLOTS = cfg; }
+export function slotConfig(): SlotConfig {
+  if (!SLOTS) throw new Error("slot config not loaded — call setSlotConfig first");
+  return SLOTS;
+}
+export const posixToSlot = (posixMs: number): number => {
+  const { systemStartMs, slotLengthMs } = slotConfig();
+  return Math.floor((posixMs - systemStartMs) / slotLengthMs);
+};
+export const slotToPosix = (slot: number): number => {
+  const { systemStartMs, slotLengthMs } = slotConfig();
+  return systemStartMs + slot * slotLengthMs;
+};
+
 // --- GameDatum codec -----------------------------------------------------------
 export type Side = "white" | "black";
 export type GameState = {
-  white: string;   // pkh hex
-  black: string;   // pkh hex
-  stake: number;   // lovelace per player
+  white: string;    // pkh hex
+  black: string;    // pkh hex
+  stake: number;    // lovelace per player
   toMove: Side;
   fen: string;
-  gameId: string;  // hex nonce
+  gameId: string;   // hex nonce
+  turnMs: number;   // per-move time allowance
+  deadline: number; // POSIX ms by which `toMove` must move (else forfeits)
 };
 
 export const gameDatum = (s: GameState) =>
@@ -90,10 +112,13 @@ export const gameDatum = (s: GameState) =>
     s.toMove === "white" ? mConStr0([]) : mConStr1([]),
     stringToHex(s.fen),
     s.gameId,
+    s.turnMs,
+    s.deadline,
   ]);
 
 export const MOVE_REDEEMER = mConStr0([]);
 export const SETTLE_REDEEMER = mConStr1([]);
+export const TIMEOUT_REDEEMER = mConStr2([]);
 
 type CardanonicalDatum = {
   constructor: number;
@@ -103,8 +128,8 @@ type CardanonicalDatum = {
 /** Parse the inlineDatum JSON hydra's /snapshot/utxo returns. */
 export function parseGameDatum(d: unknown): GameState | null {
   const c = d as CardanonicalDatum | null;
-  if (!c || c.constructor !== 0 || !Array.isArray(c.fields) || c.fields.length !== 6) return null;
-  const [white, black, stake, toMove, fen, gameId] = c.fields;
+  if (!c || c.constructor !== 0 || !Array.isArray(c.fields) || c.fields.length !== 8) return null;
+  const [white, black, stake, toMove, fen, gameId, turnMs, deadline] = c.fields;
   if (white?.bytes === undefined || black?.bytes === undefined || stake?.int === undefined) return null;
   return {
     white: white.bytes,
@@ -113,6 +138,8 @@ export function parseGameDatum(d: unknown): GameState | null {
     toMove: (toMove as CardanonicalDatum).constructor === 0 ? "white" : "black",
     fen: hexToString(fen?.bytes ?? ""),
     gameId: gameId?.bytes ?? "",
+    turnMs: turnMs?.int ?? 0,
+    deadline: deadline?.int ?? 0,
   };
 }
 
@@ -190,14 +217,30 @@ export async function buildGameStart(opts: {
   return b.complete();
 }
 
-/** MOVE: spend escrow with Move redeemer; continuing output = same pot, new datum. 1 signature (mover). */
+/** MOVE: spend escrow with Move redeemer; continuing output = same pot, new
+ *  datum. 1 signature (mover). The tx carries an upper validity bound U ≤ the
+ *  mover's deadline; the opponent's new deadline anchors to U + turn_ms.
+ *  Returns the signed-ready cbor and the fen/deadline actually encoded. */
 export async function buildMove(opts: {
   escrow: EscrowUtxo;
-  next: GameState;              // same players/stake/gameId, flipped toMove, new fen
+  nextFen: string;
   moverPkh: string;
   collateral: { txHash: string; index: number; lovelace: number; address: string };
-}): Promise<string> {
-  const { escrow, next, moverPkh, collateral } = opts;
+  nowMs?: number;
+}): Promise<{ cbor: string; next: GameState }> {
+  const { escrow, nextFen, moverPkh, collateral } = opts;
+  const now = opts.nowMs ?? Date.now();
+  if (now > escrow.state.deadline) throw new Error("your time is up — the move would be rejected on-chain");
+  // upper bound: tight (it anchors the opponent's new deadline, so slack is a
+  // gift to the opponent) but with enough headroom to confirm; never past the
+  // mover's own deadline
+  const upperSlot = posixToSlot(Math.min(now + 20_000, escrow.state.deadline));
+  const next: GameState = {
+    ...escrow.state,
+    toMove: escrow.state.toMove === "white" ? "black" : "white",
+    fen: nextFen,
+    deadline: slotToPosix(upperSlot) + escrow.state.turnMs,
+  };
   const b = newTxBuilder();
   b.spendingPlutusScriptV3()
     .txIn(escrow.txHash, escrow.index, ada(escrow.lovelace), escrowAddress, 0)
@@ -208,11 +251,40 @@ export async function buildMove(opts: {
     .txOutInlineDatumValue(gameDatum(next), "Mesh")
     .txInCollateral(collateral.txHash, collateral.index, ada(collateral.lovelace), collateral.address)
     .requiredSignerHash(moverPkh)
+    .invalidHereafter(upperSlot)
     .changeAddress(collateral.address)
     ;
   applyNetwork(b);
   stampCollaterals(b);
-  return b.complete();
+  return { cbor: await b.complete(), next };
+}
+
+/** TIMEOUT: the wronged side (NOT to move) claims the whole pot once the tx
+ *  lower validity bound is provably past the stalled mover's deadline. */
+export async function buildTimeout(opts: {
+  escrow: EscrowUtxo;
+  claimantPkh: string;
+  claimantAddress: string;
+  collateral: { txHash: string; index: number; lovelace: number; address: string };
+}): Promise<{ cbor: string; lowerSlot: number }> {
+  const { escrow, claimantPkh, claimantAddress, collateral } = opts;
+  // strictly-after slot: slotToPosix(lowerSlot) > deadline
+  const lowerSlot = posixToSlot(escrow.state.deadline) + 1;
+  const b = newTxBuilder();
+  b.spendingPlutusScriptV3()
+    .txIn(escrow.txHash, escrow.index, ada(escrow.lovelace), escrowAddress, 0)
+    .txInInlineDatumPresent()
+    .txInRedeemerValue(TIMEOUT_REDEEMER, "Mesh", EXUNITS)
+    .txInScript(escrowScript.code)
+    .txOut(claimantAddress, ada(escrow.lovelace))
+    .txInCollateral(collateral.txHash, collateral.index, ada(collateral.lovelace), collateral.address)
+    .requiredSignerHash(claimantPkh)
+    .invalidBefore(lowerSlot)
+    .changeAddress(claimantAddress)
+    ;
+  applyNetwork(b);
+  stampCollaterals(b);
+  return { cbor: await b.complete(), lowerSlot };
 }
 
 /** SETTLE: spend escrow with Settle redeemer; payouts per result. 2 signatures. */

@@ -4,8 +4,8 @@ Play chess between two parties **inside a Cardano Hydra Head (L2)**, wagering AD
 settles trustlessly. First game is chess; the on-chain layer is deliberately
 game-agnostic so other turn-based board games can follow.
 
-> Status: **v1 MVP / demo.** Phase 1 (on-chain escrow validator) is implemented and
-> green. See [Build phases](#build-phases).
+> Status: **PLAYABLE (v2).** Full wagered games verified headless + in-browser,
+> including the timeout-forfeit path. See [Build phases](#build-phases).
 
 ---
 
@@ -21,8 +21,9 @@ understand chess. So:
 - **Pot safety comes only from the escrow validator's signature rules**, not from the
   co-sign. Funds move only via a **2-of-2 SETTLE**.
 
-Net: the pot can never be **stolen** (extraction needs both keys), only **frozen** (a
-party refuses to sign) — the accepted cooperate-only limitation for v1.
+Net: the pot can never be **stolen** (extraction needs both keys) — and since v2's
+TIMEOUT path, never **frozen** either: a staller forfeits to the opponent, in-head
+or on L1 after fanout.
 
 ---
 
@@ -60,7 +61,7 @@ flowchart LR
 ## On-chain: the escrow validator
 
 One escrow UTxO per game holds the pot (`2 × stake`) and the opaque game state.
-Script hash (current build): `fc9255fb625157ef9921a91ef5cc245ef9c2417c965c9a6ff1ddd620`.
+Script hash (current build): `048bc6c629181377c4a5d2174e4b6af2474b2d4f0e5c8351005a940e`.
 
 **Datum** (`GameDatum`):
 
@@ -71,24 +72,35 @@ Script hash (current build): `fc9255fb625157ef9921a91ef5cc245ef9c2417c965c9a6ff1
 | `to_move` | `Player` (`White`/`Black`) | whose turn — enforces the mover |
 | `fen` | `ByteArray` | **opaque** board encoding; the validator never parses it |
 | `game_id` | `ByteArray` | nonce distinguishing concurrent games |
+| `turn_ms` | `Int` | per-move time allowance (the chess clock with teeth) |
+| `deadline` | `Int` | POSIX ms by which `to_move` must move, else forfeits |
 
-**Redeemer** (`Action`): `Move` or `Settle`.
+**Redeemer** (`Action`): `Move`, `Settle`, or `Timeout`.
 
 **MOVE** (1 signature, the side to move):
 - exactly one continuing output back to the escrow script,
 - continuing lovelace `==` input lovelace — **the pot cannot leave via a move**,
-- structural datum transition: `white/black/stake/game_id` unchanged, `to_move` flips
-  (FEN is free — legality is off-chain),
+- structural datum transition: `white/black/stake/game_id/turn_ms` unchanged,
+  `to_move` flips (FEN is free — legality is off-chain),
+- **in time**: tx upper validity bound `≤ deadline`, and the continuing
+  `deadline ≥ upper + turn_ms` (the opponent always gets the full allowance),
 - signed by `mover_key(state)`.
 
-**SETTLE** (2-of-2): both `white` and `black` sign. This is the **only** path funds
-leave; the outputs (winner-take-all, or split on draw) are whatever both sign, so
-mutual agreement is the sole gate.
+**SETTLE** (2-of-2): both `white` and `black` sign. Cooperative payouts
+(winner-take-all, or split on draw) are whatever both sign — mutual agreement
+is the sole gate.
+
+**TIMEOUT** (1 signature, the side *not* to move): spendable only when the tx
+lower validity bound is strictly past `deadline` — the stalled mover forfeits
+and the opponent takes the pot. Because fanout carries the escrow UTxO and its
+datum to L1 intact, this path works identically on L1 after a head close: a
+dead or malicious peer can only *delay* the payout, never freeze it.
 
 Implemented in [`onchain/validators/escrow.ak`](onchain/validators/escrow.ak) with a
 testable core in [`onchain/lib/hydra_chess/types.ak`](onchain/lib/hydra_chess/types.ak).
-11 tests green, including `move_cannot_drain_pot`, `move_wrong_player_fails`,
-`settle_single_sig_fails`.
+18 tests green, including `move_cannot_drain_pot`, `move_after_deadline_fails`,
+`move_shortchanging_opponent_fails`, `timeout_too_early_fails`,
+`timeout_by_stalled_mover_fails`, `settle_single_sig_fails`.
 
 ---
 
@@ -143,8 +155,9 @@ sequenceDiagram
 | Opponent plays an illegal move | Off-chain `chess.js` rejects it; victim stops. Pot untouched. |
 | Player tries to skim the pot in a "move" | MOVE requires continuing lovelace == input. Rejected on-chain. |
 | Player forges a win to grab the pot | Payout needs 2-of-2 SETTLE; the loser never signs a false result. |
-| Loser refuses to sign the payout | **Pot freezes** (known v1 limit). No theft. Future: timeout-forfeit. |
-| Player disconnects / crashes mid-game | Pot freezes (no unilateral recovery in v1). Future: timeout-refund. |
+| Loser stalls instead of moving/signing | **TIMEOUT (v2)**: past the datum deadline, the opponent claims the pot with one signature. Verified in-head. |
+| Mover shortchanges the opponent's clock | MOVE enforces `new deadline ≥ tx upper bound + turn_ms`; late moves (`upper > deadline`) rejected. |
+| Player kills their node mid-game | Snapshots stop, but Close → contestation → **Fanout carries the escrow UTxO + datum to L1**, where the same TIMEOUT path pays the wronged player. The pot can be *delayed*, never *frozen*. |
 
 ---
 
@@ -154,8 +167,9 @@ sequenceDiagram
 txs; FEN-in-datum; resign; draw-by-agreement + auto-draws; optimistic move UI;
 auto-orient board; explicit 2-of-2 settle flow.
 
-**Out of v1:** chess clock / time control; timeout-forfeit; spectator view; asymmetric
-stakes; matchmaking beyond a shared game code; mainnet.
+**In since v2:** per-move chess clock with on-chain teeth (timeout-forfeit).
+**Still out:** spectator view; asymmetric stakes; matchmaking beyond a shared
+game code; mainnet.
 
 **Known limitation:** a stalling or crashed player freezes the pot — no unilateral
 recovery. The additive fix (per-turn timeout-forfeit and/or co-signed abort→refund)
