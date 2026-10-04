@@ -1,0 +1,118 @@
+{
+  "typography": [
+    {
+      "role": "display",
+      "fontFamily": "ui-sans-serif",
+      "fontSize": "22px",
+      "fontWeight": "700",
+      "lineHeight": "31.9px",
+      "letterSpacing": "normal",
+      "color": "#E6EDF3",
+      "sampleText": "♟️ Hydra Chess"
+    },
+    {
+      "role": "label",
+      "fontFamily": "ui-sans-serif",
+      "fontSize": "14px",
+      "fontWeight": "400",
+      "lineHeight": "20.3px",
+      "letterSpacing": "normal",
+      "color": "#8B98A9",
+      "sampleText": "stake (₳ each)"
+    },
+    {
+      "role": "body",
+      "fontFamily": "ui-sans-serif",
+      "fontSize": "13px",
+      "fontWeight": "400",
+      "lineHeight": "18.85px",
+      "letterSpacing": "normal",
+      "color": "#8B98A9",
+      "sampleText": "waiting for white to create a game…"
+    }
+  ],
+  "spacing": {
+    "observed": [
+      5,
+      6,
+      8,
+      10,
+      12,
+      14,
+      16
+    ],
+    "baseUnit": 8
+  },
+  "radius": [
+    "8px",
+    "999px"
+  ],
+  "shadows": [],
+  "buttons": [
+    {
+      "label": "create game · 10 ₳",
+      "background": "#F2B64C",
+      "color": "#17130A",
+      "padding": "9px 14px",
+      "borderRadius": "8px",
+      "border": "1px solid rgb(242, 182, 76)",
+      "boxShadow": "none",
+      "fontSize": "14px",
+      "fontWeight": "700",
+      "height": "36px"
+    },
+    {
+      "label": "console3▾",
+      "background": "#1C2330",
+      "color": "#8B98A9",
+      "padding": "5px 10px",
+      "borderRadius": "0px",
+      "border": "0px none rgb(139, 152, 169)",
+      "boxShadow": "none",
+      "fontSize": "11px",
+      "fontWeight": "400",
+      "height": "23px"
+    }
+  ],
+  "cards": [],
+  "nav": {
+    "label": "navigation",
+    "background": "transparent",
+    "color": "#E6EDF3",
+    "padding": "6px 2px 14px",
+    "borderRadius": "0px",
+    "border": "0px none rgb(230, 237, 243)",
+    "boxShadow": "none",
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "height": "51.8906px"
+  },
+  "chips": [
+    {
+      "label": "♔ White · alice",
+      "background": "#1C2330",
+      "color": "#E6EDF3",
+      "padding": "3px 10px",
+      "borderRadius": "999px",
+      "border": "1px solid rgb(43, 52, 66)",
+      "boxShadow": "none",
+      "fontSize": "12px",
+      "fontWeight": "600",
+      "height": "25.3906px"
+    },
+    {
+      "label": "3",
+      "background": "#161B22",
+      "color": "#8B98A9",
+      "padding": "0px 8px",
+      "borderRadius": "999px",
+      "border": "0px none rgb(139, 152, 169)",
+      "boxShadow": "none",
+      "fontSize": "11px",
+      "fontWeight": "400",
+      "height": "13px"
+    }
+  ],
+  "statCells": [],
+  "tabs": []
+}

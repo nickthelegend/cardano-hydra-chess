@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<style type="text/css" data-vite-dev-id="/Volumes/Extreme SSD/Projects/cardano-hydra-chess/app/src/ui/styles.css">:root {
+  color-scheme: dark;
+  --bg: #0e1116;
+  --panel: #161b22;
+  --panel-2: #1c2330;
+  --border: #2b3442;
+  --text: #e6edf3;
+  --muted: #8b98a9;
+  --accent: #f2b64c;
+  --green: #3fb950;
+  --red: #f85149;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.shell { max-width: 1180px; margin: 0 auto; padding: 12px 16px 40px; }
+.topbar { display: flex; align-items: baseline; gap: 14px; padding: 6px 2px 14px; }
+.topbar h1 { font-size: 22px; margin: 0; }
+.tagline { color: var(--muted); font-size: 12px; }
+
+.dual { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.single { max-width: 560px; margin: 0 auto; }
+
+.pane {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 620px;
+}
+.pane-head { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.side-chip { color: var(--text); font-weight: 600; }
+.chip.pot { color: var(--accent); border-color: var(--accent); }
+.chip.turn.mine { color: var(--green); border-color: var(--green); }
+.chip.clock { font-variant-numeric: tabular-nums; }
+.chip.clock.low { color: var(--red); border-color: var(--red); animation: pulse 1s ease-in-out infinite; }
+
+.claim-strip {
+  display: flex; align-items: center; gap: 10px;
+  background: #2a2113; border: 1px solid var(--accent); border-radius: 8px;
+  padding: 8px 12px; font-size: 13px;
+}
+
+.moves-panel {
+  display: flex; flex-wrap: wrap; gap: 4px 12px;
+  background: var(--panel-2); border-radius: 8px; padding: 8px 12px;
+  font: 12.5px/1.6 ui-monospace, monospace; max-height: 76px; overflow-y: auto;
+}
+.move-no { color: var(--muted); }
+
+.lobby { display: flex; flex-direction: column; gap: 14px; flex: 1; }
+.board-placeholder {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: var(--panel-2); border-radius: 10px; min-height: 380px; gap: 10px;
+}
+.big-piece { font-size: 96px; opacity: .35; }
+.lobby-controls { display: flex; flex-direction: column; gap: 10px; }
+.lobby-controls label { display: flex; align-items: center; gap: 10px; color: var(--muted); }
+.lobby-controls input,
+.lobby-controls select {
+  width: 130px; background: var(--panel-2); color: var(--text);
+  border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; font-size: 14px;
+}
+button {
+  border: 1px solid var(--border); border-radius: 8px; cursor: pointer;
+  padding: 9px 14px; font-size: 14px; background: var(--panel-2); color: var(--text);
+}
+button.primary { background: var(--accent); border-color: var(--accent); color: #17130a; font-weight: 700; }
+button.primary:disabled { opacity: .55; cursor: default; }
+button.ghost { padding: 5px 10px; font-size: 12px; color: var(--muted); }
+button.ghost:hover { color: var(--red); border-color: var(--red); }
+.hint { color: var(--muted); font-size: 12px; margin: 0; }
+
+.game { display: flex; flex-direction: column; gap: 10px; flex: 1; }
+.game-info { display: flex; align-items: center; gap: 6px; }
+.game-info .actions { margin-left: auto; display: flex; gap: 6px; }
+.board-wrap { border-radius: 8px; overflow: hidden; }
+
+.statusbar {
+  margin-top: auto; color: var(--muted); font-size: 12px;
+  border-top: 1px dashed var(--border); padding-top: 8px; min-height: 20px;
+}
+.error-box { background: #2d1517; border: 1px solid var(--red); border-radius: 8px; padding: 12px; color: #ffb4ae; }
+
+.banner {
+  border-radius: 8px; padding: 10px 14px; font-weight: 700; font-size: 15px;
+  background: var(--panel-2); border: 1px solid var(--border);
+}
+.banner .reason { color: var(--muted); font-weight: 400; font-size: 12px; }
+.settle-strip { display: flex; align-items: center; gap: 10px; }
+
+.modal {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  background: rgba(4, 6, 10, .55); border-radius: 12px; z-index: 5;
+}
+.pane { position: relative; }
+.modal-card {
+  background: var(--panel); border: 1px solid var(--accent); border-radius: 12px;
+  padding: 18px 22px; max-width: 320px; display: flex; flex-direction: column; gap: 8px;
+}
+.modal-card h3 { margin: 0; }
+
+.pulse { animation: pulse 1.6s ease-in-out infinite; color: var(--muted); font-size: 13px; }
+@keyframes pulse { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+
+/* --- per-player console ---------------------------------------------------- */
+.console {
+  border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
+  background: #0a0d12;
+}
+.console-head {
+  width: 100%; display: flex; align-items: center; gap: 8px;
+  background: var(--panel-2); border: none; border-radius: 0;
+  padding: 5px 10px; font: 11px ui-monospace, monospace; color: var(--muted);
+  text-transform: uppercase; letter-spacing: .08em; cursor: pointer;
+}
+.console-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+.console-count { background: var(--panel); border-radius: 999px; padding: 0 8px; }
+.console-toggle { margin-left: auto; }
+.console-body {
+  height: 150px; overflow-y: auto; padding: 6px 8px;
+  font: 11px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.console-row { display: flex; gap: 8px; white-space: nowrap; }
+.console-ts { color: #4d5a6b; flex-shrink: 0; }
+.console-kind { flex-shrink: 0; width: 42px; font-weight: 700; }
+.console-kind.k-hydra { color: #58c4dc; }
+.console-kind.k-tx { color: var(--green); }
+.console-kind.k-l1 { color: #c792ea; }
+.console-kind.k-app { color: var(--accent); }
+.console-kind.k-error { color: var(--red); }
+.console-msg { color: #b7c2d0; overflow: hidden; text-overflow: ellipsis; }
+.console-row.k-error .console-msg { color: #ffb4ae; }
+</style>
+<script type="module">import { injectIntoGlobalHook } from "/@react-refresh";
+injectIntoGlobalHook(window);
+window.$RefreshReg$ = () => {};
+window.$RefreshSig$ = () => (type) => type;</script>
+<script type="module" src="/@vite/client"></script>
+</head>
+<body>
+
+    <div id="root"><div class="shell"><header class="topbar"><h1>♟️ Hydra Chess</h1><span class="tagline">wagered chess inside a Cardano Hydra head — every move is an L2 transaction</span></header><div class="dual"><section class="pane white" data-testid="pane-white"><div class="pane-head"><span class="chip side-chip white">♔ White · alice</span><span class="chip">head: Open</span><span class="chip">L1 110.0 ₳</span><span class="chip">in-head 0.0 ₳</span></div><div class="lobby"><div class="board-placeholder"><div class="big-piece">♔</div></div><div class="lobby-controls"><label>stake (₳ each)<input min="2" max="40" data-testid="stake-input" type="number" value="10"></label><label>turn time<select data-testid="turn-select"><option value="30">30s / move</option><option value="60">1 min / move</option><option value="300">5 min / move</option><option value="1800">30 min / move</option></select></label><button class="primary" data-testid="create-game">create game · 10 ₳</button><p class="hint">the pot (20 ₳) locks into the Aiken escrow; winner takes it. stall past your turn time and your opponent claims it.</p></div></div><div class="statusbar" data-testid="status-white">in lobby</div><div class="console open" data-testid="console-white"><button class="console-head"><span class="console-dot"></span> console<span class="console-count">3</span><span class="console-toggle">▾</span></button><div class="console-body"><div class="console-row k-app"><span class="console-ts">10:58:10</span><span class="console-kind k-app">APP</span><span class="console-msg">wallet addr_test1vp5cxztpc6hep9ds7f… (signing key in-browser)</span></div><div class="console-row k-app"><span class="console-ts">10:58:10</span><span class="console-kind k-app">APP</span><span class="console-msg">connecting to hydra-node /node1 …</span></div><div class="console-row k-hydra"><span class="console-ts">10:58:11</span><span class="console-kind k-hydra">HYDRA</span><span class="console-msg">← Greetings — headStatus: Open</span></div></div></div></section><section class="pane black" data-testid="pane-black"><div class="pane-head"><span class="chip side-chip black">♚ Black · bob</span><span class="chip">head: Open</span><span class="chip">L1 40.0 ₳</span><span class="chip">in-head 0.0 ₳</span></div><div class="lobby"><div class="board-placeholder"><div class="big-piece">♚</div></div><div class="lobby-controls"><p class="hint pulse">waiting for white to create a game…</p></div></div><div class="statusbar" data-testid="status-black">in lobby</div><div class="console open" data-testid="console-black"><button class="console-head"><span class="console-dot"></span> console<span class="console-count">3</span><span class="console-toggle">▾</span></button><div class="console-body"><div class="console-row k-app"><span class="console-ts">10:58:10</span><span class="console-kind k-app">APP</span><span class="console-msg">wallet addr_test1vp0yug22dtwaxdcjdv… (signing key in-browser)</span></div><div class="console-row k-app"><span class="console-ts">10:58:10</span><span class="console-kind k-app">APP</span><span class="console-msg">connecting to hydra-node /node2 …</span></div><div class="console-row k-hydra"><span class="console-ts">10:58:11</span><span class="console-kind k-hydra">HYDRA</span><span class="console-msg">← Greetings — headStatus: Open</span></div></div></div></section></div></div></div>
+    <script type="module" src="/src/main.tsx?t=1782964893180"></script>
+  
+
+
+</body>
+</html>

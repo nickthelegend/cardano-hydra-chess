@@ -1,0 +1,408 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <!-- Frame 4 — How it works · spatial-pan-stations · STAKE → ESCROW → paths, camera pans right -->
+  </head>
+  <body>
+    <template>
+      <link rel="preconnect" href="https://fonts.googleapis.com" />
+      <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+      <link
+        href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=IBM+Plex+Mono:wght@400;600&display=block"
+        rel="stylesheet"
+      />
+      <style>
+@font-face {
+  font-family: 'ChessGlyphs';
+  src: url('assets/chess-glyphs.woff2') format('woff2');
+  unicode-range: U+23F1, U+2654-265F, U+2713;
+}
+        @import url("https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=IBM+Plex+Mono:wght@400;600&display=block");
+
+        #root {
+          position: absolute;
+          top: 0;
+          left: 0;
+          width: 1920px;
+          height: 1080px;
+          overflow: hidden;
+          font-family: 'ChessGlyphs', "Cinzel", "Times New Roman", serif;
+        }
+        .h-ground {
+          position: absolute;
+          inset: 0;
+          background: #0e1116;
+        }
+        .h-stage {
+          position: absolute;
+          inset: 0;
+          overflow: hidden;
+        }
+        /* oversized world: three 1920 panels side by side */
+        .h-world {
+          position: absolute;
+          top: 0;
+          left: 0;
+          width: 5760px;
+          height: 1080px;
+          will-change: transform;
+        }
+        .h-panel {
+          position: absolute;
+          top: 0;
+          width: 1920px;
+          height: 1080px;
+        }
+        .h-panel.a { left: 0; }
+        .h-panel.b { left: 1920px; }
+        .h-panel.c { left: 3840px; }
+
+        .h-eyebrow {
+          position: absolute;
+          left: 50%;
+          top: 150px;
+          transform: translateX(-50%);
+          font-family: 'ChessGlyphs', "IBM Plex Mono", monospace;
+          font-size: 22px;
+          font-weight: 600;
+          letter-spacing: 0.32em;
+          text-transform: uppercase;
+          color: #f2b64c;
+          opacity: 0;
+          will-change: opacity, transform;
+        }
+
+        /* player cards (station A) — real pane-header echo */
+        .h-pcard {
+          position: absolute;
+          top: 330px;
+          width: 452px;
+          background: #161b22;
+          border: 1px solid #2b3442;
+          border-radius: 16px;
+          padding: 28px 30px;
+          opacity: 0;
+          will-change: opacity, transform;
+        }
+        .h-pcard.white { left: 188px; }
+        .h-pcard.black { left: 1280px; }
+        .h-pcard .who {
+          font-family: 'ChessGlyphs', "Cinzel", serif;
+          font-size: 38px;
+          font-weight: 700;
+          color: #e6edf3;
+          margin-bottom: 12px;
+        }
+        .h-pcard .row {
+          font-family: 'ChessGlyphs', "IBM Plex Mono", monospace;
+          font-size: 20px;
+          color: #8b98a9;
+          letter-spacing: 0.04em;
+          padding-bottom: 20px;
+          border-bottom: 1px dashed #2b3442;
+          margin-bottom: 20px;
+        }
+        .h-pcard .stake {
+          display: inline-flex;
+          align-items: baseline;
+          gap: 10px;
+          background: rgba(242, 182, 76, 0.1);
+          border: 1.5px solid rgba(242, 182, 76, 0.6);
+          border-radius: 999px;
+          padding: 10px 22px;
+          font-family: 'ChessGlyphs', "IBM Plex Mono", monospace;
+          font-size: 28px;
+          font-weight: 700;
+          color: #f2b64c;
+        }
+        .h-pcard .stake .lbl {
+          font-size: 14px;
+          font-weight: 600;
+          color: #8b98a9;
+          letter-spacing: 0.16em;
+          text-transform: uppercase;
+        }
+        /* the flying stake chip — lives in the gap between cards, flies to vault */
+        .h-chip {
+          position: absolute;
+          top: 428px;
+          display: inline-flex;
+          align-items: center;
+          background: #f2b64c;
+          color: #17130a;
+          border-radius: 999px;
+          padding: 12px 26px;
+          font-family: 'ChessGlyphs', "IBM Plex Mono", monospace;
+          font-size: 30px;
+          font-weight: 700;
+          white-space: nowrap;
+          box-shadow: 0 10px 32px rgba(242, 182, 76, 0.3);
+          opacity: 0;
+          will-change: transform, opacity;
+        }
+        .h-chip.a1 { left: 664px; }
+        .h-chip.a2 { left: 1136px; }
+        /* center vault — the pot forming from both stakes */
+        .h-vault {
+          position: absolute;
+          left: 810px;
+          top: 356px;
+          width: 300px;
+          text-align: center;
+          background: #12161d;
+          border: 2px solid #2b3442;
+          border-radius: 20px;
+          padding: 24px 20px;
+          opacity: 0;
+          will-change: opacity, transform, border-color, box-shadow;
+        }
+        .h-vault .rk {
+          font-family: 'ChessGlyphs', sans-serif;
+          font-size: 44px;
+          line-height: 1;
+          color: #6b7787;
+        }
+        .h-vault .cnt {
+          font-family: "Cinzel", serif;
+          font-size: 62px;
+          font-weight: 900;
+          color: #f2b64c;
+          line-height: 1;
+          margin: 6px 0 4px;
+          font-variant-numeric: tabular-nums;
+        }
+        .h-vault .vlbl {
+          font-family: 'ChessGlyphs', "IBM Plex Mono", monospace;
+          font-size: 15px;
+          letter-spacing: 0.22em;
+          text-transform: uppercase;
+          color: #8b98a9;
+        }
+
+        /* escrow card (station B) — positioned relative to its own panel */
+        .h-escrow {
+          position: absolute;
+          left: 690px; /* (1920 - 540) / 2 → centered in panel B */
+          top: 340px;
+          width: 540px;
+          background: #12161d;
+          border: 2px solid #f2b64c;
+          border-radius: 20px;
+          padding: 30px 34px;
+          box-shadow: 0 0 60px rgba(242, 182, 76, 0.12);
+          opacity: 0;
+          will-change: opacity, transform, box-shadow;
+        }
+        .h-escrow .top {
+          display: flex;
+          align-items: center;
+          gap: 16px;
+          margin-bottom: 12px;
+        }
+        .h-escrow .rook {
+          font-family: 'ChessGlyphs', sans-serif;
+          font-size: 56px;
+          color: #f2b64c;
+          line-height: 1;
+        }
+        .h-escrow .title {
+          font-family: 'ChessGlyphs', "IBM Plex Mono", monospace;
+          font-size: 20px;
+          letter-spacing: 0.2em;
+          text-transform: uppercase;
+          color: #8b98a9;
+        }
+        .h-escrow .pot {
+          font-family: 'ChessGlyphs', "Cinzel", serif;
+          font-size: 72px;
+          font-weight: 900;
+          color: #f2b64c;
+          line-height: 1;
+          margin: 6px 0 16px;
+        }
+        .h-escrow .datum {
+          font-family: 'ChessGlyphs', "IBM Plex Mono", monospace;
+          font-size: 17px;
+          color: #6b7787;
+          letter-spacing: 0.03em;
+          border-top: 1px dashed #2b3442;
+          padding-top: 12px;
+        }
+        /* MOVE label under escrow (still panel B) */
+        .h-movelbl {
+          position: absolute;
+          left: 690px;
+          top: 636px;
+          width: 540px;
+          text-align: center;
+          font-family: 'ChessGlyphs', "IBM Plex Mono", monospace;
+          font-size: 24px;
+          font-weight: 600;
+          letter-spacing: 0.1em;
+          color: #b7c2d0;
+          opacity: 0;
+          will-change: opacity, transform;
+        }
+
+        /* path labels (station C) — relative to its own panel */
+        .h-paths {
+          position: absolute;
+          left: 500px; /* (1920 - 920) / 2 → centered in panel C */
+          top: 380px;
+          width: 920px;
+          display: flex;
+          flex-direction: column;
+          gap: 26px;
+        }
+        .h-path {
+          background: #161b22;
+          border: 1px solid #2b3442;
+          border-left: 4px solid #2b3442;
+          border-radius: 12px;
+          padding: 22px 28px;
+          font-family: 'ChessGlyphs', "IBM Plex Mono", monospace;
+          font-size: 30px;
+          font-weight: 600;
+          letter-spacing: 0.06em;
+          color: #b7c2d0;
+          opacity: 0;
+          will-change: opacity, transform;
+        }
+        .h-path.settle { border-left-color: #f2b64c; color: #f2b64c; }
+        .h-path.timeout { border-left-color: #8b98a9; }
+        .h-path .sub {
+          display: block;
+          margin-top: 6px;
+          font-size: 18px;
+          font-weight: 400;
+          color: #6b7787;
+          letter-spacing: 0.04em;
+        }
+      </style>
+
+      <div
+        id="root"
+        data-composition-id="04-how-it-works"
+        data-width="1920"
+        data-height="1080"
+        data-duration="9"
+      >
+        <div class="clip h-ground" data-start="0" data-duration="9" data-track-index="0"></div>
+
+        <div class="clip h-stage" data-start="0" data-duration="9" data-track-index="1">
+          <div class="h-world" id="h-world" data-layout-allow-overflow>
+            <!-- Station A — STAKE -->
+            <div class="h-panel a">
+              <div class="h-eyebrow" id="h-eb-a" style="left: 960px">STAKE</div>
+              <div class="h-pcard white" id="h-pc-w">
+                <div class="who">&#9812; WHITE &#183; alice</div>
+                <div class="row">L1 balance &#183; 100.0 &#8371;</div>
+                <div class="stake">10 &#8371; <span class="lbl">stake</span></div>
+              </div>
+              <div class="h-pcard black" id="h-pc-b">
+                <div class="who">&#9818; BLACK &#183; bob</div>
+                <div class="row">L1 balance &#183; 50.0 &#8371;</div>
+                <div class="stake">10 &#8371; <span class="lbl">stake</span></div>
+              </div>
+              <div class="h-vault" id="h-vault">
+                <div class="rk">&#9820;</div>
+                <div class="cnt" id="h-vault-cnt">0 &#8371;</div>
+                <div class="vlbl">the pot</div>
+              </div>
+              <div class="h-chip a1" id="h-chip-a1">10 &#8371;</div>
+              <div class="h-chip a2" id="h-chip-a2">10 &#8371;</div>
+            </div>
+
+            <!-- Station B — ESCROW -->
+            <div class="h-panel b">
+              <div class="h-eyebrow" id="h-eb-b" style="left: 960px">ON-CHAIN ESCROW</div>
+              <div class="h-escrow" id="h-escrow">
+                <div class="top">
+                  <span class="rook">&#9820;</span>
+                  <span class="title">Escrow UTxO</span>
+                </div>
+                <div class="pot" id="h-pot">pot 20 &#8371;</div>
+                <div class="datum">fen &#183; to_move &#183; deadline</div>
+              </div>
+              <div class="h-movelbl" id="h-movelbl">MOVE &#183; 1 SIG &#183; POT CONSERVED</div>
+            </div>
+
+            <!-- Station C — PATHS -->
+            <div class="h-panel c">
+              <div class="h-eyebrow" id="h-eb-c" style="left: 960px">ONLY SIGNATURES MOVE MONEY</div>
+              <div class="h-paths">
+                <div class="h-path settle" id="h-path-settle">
+                  SETTLE &#183; 2-OF-2 &#183; MUTUAL
+                  <span class="sub">both players co-sign the payout</span>
+                </div>
+                <div class="h-path timeout" id="h-path-timeout">
+                  TIMEOUT &#183; CLAIM A STALLER
+                  <span class="sub">opponent forfeits past the deadline</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+      <script>
+        window.__timelines = window.__timelines || {};
+        const tl = gsap.timeline({ paused: true });
+
+        const world = document.getElementById("h-world");
+        /* camera pans by translating the world; drift added on top per-frame */
+        const cam = { x: 0 };
+        const drift = { p: 0 };
+        const applyCam = () => {
+          const dx = Math.sin(drift.p) * 2.5;
+          const dy = Math.sin(drift.p * 1.3) * 1.5;
+          world.style.transform = `translate(${cam.x + dx}px, ${dy}px)`;
+        };
+        tl.to(drift, { p: Math.PI * 2 * 1.2, duration: 9, ease: "none", onUpdate: applyCam }, 0);
+
+        /* ---- Station A (0.0–3.0s): "both players stake" ---- */
+        tl.fromTo("#h-eb-a", { opacity: 0, y: -10 }, { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }, 0.2);
+        tl.fromTo("#h-pc-w", { opacity: 0, x: -40 }, { opacity: 1, x: 0, duration: 0.5, ease: "power3.out" }, 0.4);
+        tl.fromTo("#h-pc-b", { opacity: 0, x: 40 }, { opacity: 1, x: 0, duration: 0.5, ease: "power3.out" }, 0.55);
+        tl.fromTo("#h-vault", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.5, ease: "power3.out" }, 0.95);
+        /* each stake chip emits from its card and flies into the vault */
+        tl.fromTo("#h-chip-a1", { opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1, duration: 0.25, ease: "power2.out" }, 1.3);
+        tl.to("#h-chip-a1", { x: 150, duration: 0.55, ease: "power2.in" }, 1.55);
+        tl.to("#h-chip-a1", { opacity: 0, scale: 0.55, duration: 0.2, ease: "power1.in" }, 2.05);
+        tl.fromTo("#h-chip-a2", { opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1, duration: 0.25, ease: "power2.out" }, 1.45);
+        tl.to("#h-chip-a2", { x: -150, duration: 0.55, ease: "power2.in" }, 1.7);
+        tl.to("#h-chip-a2", { opacity: 0, scale: 0.55, duration: 0.2, ease: "power1.in" }, 2.2);
+        /* vault counts up 0→20 as the chips land, and brightens */
+        var potv = { v: 0 };
+        var setPot = function () { document.getElementById("h-vault-cnt").textContent = Math.round(potv.v) + " ₳"; };
+        tl.to(potv, { v: 10, duration: 0.3, ease: "power1.out", onUpdate: setPot }, 1.95);
+        tl.to(potv, { v: 20, duration: 0.35, ease: "power1.out", onUpdate: setPot }, 2.25);
+        tl.to("#h-vault", { borderColor: "#f2b64c", boxShadow: "0 0 50px rgba(242,182,76,0.22)", duration: 0.5, ease: "power2.out" }, 2.1);
+        tl.to("#h-vault .rk", { color: "#f2b64c", duration: 0.4, ease: "power2.out" }, 2.1);
+
+        /* ---- Pan to Station B (~3.0s) then "escrow" absorbs ---- */
+        tl.to(cam, { x: -1920, duration: 0.9, ease: "power2.inOut", onUpdate: applyCam }, 2.9);
+        tl.fromTo("#h-eb-b", { opacity: 0, y: -10 }, { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }, 3.5);
+        tl.fromTo("#h-escrow", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.6, ease: "power3.out" }, 3.6);
+        /* escrow brightens on absorb */
+        tl.fromTo(
+          "#h-escrow",
+          { boxShadow: "0 0 40px rgba(242,182,76,0.10)" },
+          { boxShadow: "0 0 80px rgba(242,182,76,0.28)", duration: 0.5, ease: "power2.out", yoyo: true, repeat: 1 },
+          4.3,
+        );
+        tl.fromTo("#h-movelbl", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 4.7);
+
+        /* ---- Pan to Station C (~6.0s): "only signatures move money" ---- */
+        tl.to(cam, { x: -3840, duration: 0.9, ease: "power2.inOut", onUpdate: applyCam }, 5.9);
+        tl.fromTo("#h-eb-c", { opacity: 0, y: -10 }, { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }, 6.5);
+        tl.fromTo("#h-path-settle", { opacity: 0, x: 50 }, { opacity: 1, x: 0, duration: 0.5, ease: "power3.out" }, 6.7);
+        tl.fromTo("#h-path-timeout", { opacity: 0, x: 50 }, { opacity: 1, x: 0, duration: 0.5, ease: "power3.out" }, 7.3);
+
+        window.__timelines["04-how-it-works"] = tl;
+      </script>
+    </template>
+  </body>
+</html>

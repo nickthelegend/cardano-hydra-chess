@@ -1,0 +1,307 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <!-- Frame 3 — Product intro · logo-assemble-lockup · ♞ HYDRA-CHESS builds, amber rule, spec chips, ~800ms pop -->
+  </head>
+  <body>
+    <template>
+      <link rel="preconnect" href="https://fonts.googleapis.com" />
+      <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+      <link
+        href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=IBM+Plex+Mono:wght@400;600&display=block"
+        rel="stylesheet"
+      />
+      <style>
+@font-face {
+  font-family: 'ChessGlyphs';
+  src: url('assets/chess-glyphs.woff2') format('woff2');
+  unicode-range: U+23F1, U+2654-265F, U+2713;
+}
+        @import url("https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=IBM+Plex+Mono:wght@400;600&display=block");
+
+        #root {
+          position: absolute;
+          top: 0;
+          left: 0;
+          width: 1920px;
+          height: 1080px;
+          overflow: hidden;
+          font-family: 'ChessGlyphs', "Cinzel", "Times New Roman", serif;
+        }
+        .p-ground {
+          position: absolute;
+          inset: 0;
+          background: #0e1116;
+        }
+        /* faint radial vignette to seat the lockup */
+        .p-vignette {
+          position: absolute;
+          inset: 0;
+          background: radial-gradient(circle at 50% 40%, rgba(242, 182, 76, 0.05), rgba(14, 17, 22, 0) 55%);
+        }
+        .p-stage {
+          position: absolute;
+          inset: 0;
+          overflow: hidden;
+        }
+        .p-camera {
+          position: absolute;
+          inset: 0;
+          transform-origin: 50% 42%;
+          will-change: transform;
+        }
+        /* ambient glow bloom behind the lockup (Scene 3) */
+        .p-bloom {
+          position: absolute;
+          left: 50%;
+          top: 330px;
+          width: 1100px;
+          height: 360px;
+          transform: translateX(-50%) scale(0.6);
+          background: radial-gradient(ellipse at center, rgba(242, 182, 76, 0.22), rgba(242, 182, 76, 0) 70%);
+          opacity: 0;
+          filter: blur(20px);
+          will-change: transform, opacity;
+        }
+        /* lockup row: knight glyph + wordmark */
+        .p-lock {
+          position: absolute;
+          left: 0;
+          right: 0;
+          top: 300px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 40px;
+        }
+        .p-knight {
+          font-family: 'ChessGlyphs', sans-serif;
+          font-size: 200px;
+          line-height: 1;
+          color: #f2b64c;
+          opacity: 0;
+          transform-origin: 50% 50%;
+          will-change: transform, opacity;
+          text-shadow: 0 0 40px rgba(242, 182, 76, 0.35);
+        }
+        .p-word {
+          display: flex;
+          font-size: 176px;
+          line-height: 1;
+          font-weight: 900;
+          letter-spacing: -0.02em;
+          color: #e6edf3;
+        }
+        .p-ch {
+          display: inline-block;
+          opacity: 0;
+          will-change: transform, opacity, filter;
+        }
+        .p-ch.dash {
+          color: #f2b64c;
+        }
+        /* amber rule under the lockup */
+        .p-rule {
+          position: absolute;
+          left: 50%;
+          top: 508px;
+          transform: translateX(-50%);
+          overflow: visible;
+        }
+        .p-rule path {
+          fill: none;
+          stroke: #f2b64c;
+          stroke-width: 4;
+        }
+        /* mono spec chips row */
+        .p-chips {
+          position: absolute;
+          left: 0;
+          right: 0;
+          top: 566px;
+          display: flex;
+          justify-content: center;
+          gap: 20px;
+        }
+        .p-chip {
+          font-family: 'ChessGlyphs', "IBM Plex Mono", "Courier New", monospace;
+          font-size: 24px;
+          font-weight: 600;
+          letter-spacing: 0.1em;
+          text-transform: uppercase;
+          color: #b7c2d0;
+          background: #161b22;
+          border: 1px solid #2b3442;
+          border-radius: 999px;
+          padding: 12px 26px;
+          opacity: 0;
+          will-change: transform, opacity;
+        }
+        /* hero ~800ms chip */
+        .p-hero {
+          position: absolute;
+          left: 50%;
+          top: 664px;
+          transform: translateX(-50%) scale(0.6);
+          display: flex;
+          align-items: baseline;
+          gap: 12px;
+          background: rgba(242, 182, 76, 0.1);
+          border: 2px solid #f2b64c;
+          border-radius: 16px;
+          padding: 18px 40px;
+          opacity: 0;
+          will-change: transform, opacity;
+        }
+        .p-hero .num {
+          font-family: 'ChessGlyphs', "IBM Plex Mono", monospace;
+          font-size: 78px;
+          font-weight: 600;
+          color: #f2b64c;
+          font-variant-numeric: tabular-nums;
+        }
+        .p-hero .unit {
+          font-family: 'ChessGlyphs', "IBM Plex Mono", monospace;
+          font-size: 34px;
+          font-weight: 400;
+          color: #f2b64c;
+          letter-spacing: 0.05em;
+        }
+        .p-hero .lbl {
+          font-family: 'ChessGlyphs', "IBM Plex Mono", monospace;
+          font-size: 20px;
+          color: #8b98a9;
+          letter-spacing: 0.14em;
+          text-transform: uppercase;
+          margin-left: 10px;
+        }
+      </style>
+
+      <div
+        id="root"
+        data-composition-id="03-product"
+        data-width="1920"
+        data-height="1080"
+        data-duration="9"
+      >
+        <div class="clip p-ground" data-start="0" data-duration="9" data-track-index="0"></div>
+
+        <div class="clip p-stage" data-start="0" data-duration="9" data-track-index="1">
+          <div class="p-camera" id="p-camera">
+            <div class="p-vignette"></div>
+            <div class="p-bloom" id="p-bloom"></div>
+
+            <div class="p-lock" id="p-lock">
+              <div class="p-knight" id="p-knight" aria-hidden="true">&#9822;</div>
+              <div class="p-word" id="p-word">
+                <span class="p-ch">H</span><span class="p-ch">Y</span><span class="p-ch">D</span
+                ><span class="p-ch">R</span><span class="p-ch">A</span
+                ><span class="p-ch dash">-</span><span class="p-ch">C</span
+                ><span class="p-ch">H</span><span class="p-ch">E</span><span class="p-ch">S</span
+                ><span class="p-ch">S</span>
+              </div>
+            </div>
+
+            <svg class="p-rule" id="p-rule" width="760" height="6" viewBox="0 0 760 6" xmlns="http://www.w3.org/2000/svg">
+              <path id="p-rule-path" d="M 2 3 H 758" />
+            </svg>
+
+            <div class="p-chips">
+              <div class="p-chip" id="p-chip1">1 MOVE = 1 TX</div>
+              <div class="p-chip" id="p-chip2">INSIDE A HYDRA HEAD</div>
+              <div class="p-chip" id="p-chip3">ZERO FEES</div>
+            </div>
+
+            <div class="p-hero" id="p-hero">
+              <span class="num" id="p-hero-num">0</span>
+              <span class="unit">ms</span>
+              <span class="lbl">to confirm</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+      <script>
+        window.__timelines = window.__timelines || {};
+        const tl = gsap.timeline({ paused: true });
+
+        /* ---- Scene 1 (0.0–2.2s): "Hydra-Chess." — cascade + knight flip + rule ---- */
+        const chars = gsap.utils.toArray("#p-word .p-ch");
+        tl.fromTo(
+          chars,
+          { y: 64, opacity: 0, filter: "blur(6px)" },
+          { y: 0, opacity: 1, filter: "blur(0px)", duration: 0.5, ease: "power3.out", stagger: 0.06 },
+          0.15,
+        );
+        /* knight flips in 3D (decode feel) and docks left */
+        tl.fromTo(
+          "#p-knight",
+          { rotationY: -180, opacity: 0, scale: 0.7 },
+          { rotationY: 0, opacity: 1, scale: 1, duration: 0.7, ease: "power3.out" },
+          0.35,
+        );
+        /* amber rule self-draws */
+        const rp = document.getElementById("p-rule-path");
+        const rlen = rp.getTotalLength();
+        rp.style.strokeDasharray = `${rlen}`;
+        rp.style.strokeDashoffset = `${rlen}`;
+        tl.to("#p-rule-path", { strokeDashoffset: 0, duration: 0.6, ease: "power2.out" }, 1.55);
+
+        /* lockup eases up 12% to make room (camera drift) */
+        tl.to("#p-lock", { y: -46, duration: 1.4, ease: "power2.inOut" }, 2.2);
+
+        /* ---- Scene 2 (2.2–5.2s): three mono chips reveal on each cue ---- */
+        tl.fromTo("#p-chip1", { y: 22, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "power3.out" }, 2.55);
+        tl.fromTo("#p-chip2", { y: 22, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "power3.out" }, 3.35);
+        tl.fromTo("#p-chip3", { y: 22, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "power3.out" }, 4.15);
+
+        /* ---- Scene 3 (5.2–9.0s): ~800ms hero chip spring-pop + count + glow ---- */
+        tl.to("#p-bloom", { opacity: 1, scale: 1, duration: 1.0, ease: "power2.out" }, 5.2);
+        /* the sanctioned spring-pop (slight overshoot) */
+        tl.fromTo(
+          "#p-hero",
+          { scale: 0.6, opacity: 0 },
+          { scale: 1, opacity: 1, duration: 0.6, ease: "back.out(1.7)" },
+          5.35,
+        );
+        const heroNum = { v: 0 };
+        tl.to(
+          heroNum,
+          {
+            v: 800,
+            duration: 0.9,
+            ease: "power2.out",
+            onUpdate: () => {
+              document.getElementById("p-hero-num").textContent = "~" + Math.round(heroNum.v);
+            },
+          },
+          5.55,
+        );
+
+        /* camera: gentle push + continuous micro-drift */
+        const camera = document.getElementById("p-camera");
+        const phase = { scale: 1 };
+        tl.to(phase, { scale: 1.04, duration: 4.5, ease: "power1.inOut" }, 2.2);
+        const drift = { p: 0 };
+        tl.to(
+          drift,
+          {
+            p: Math.PI * 2 * 1.1,
+            duration: 9,
+            ease: "none",
+            onUpdate: () => {
+              const dx = Math.sin(drift.p) * 3;
+              const dy = Math.sin(drift.p * 1.3) * 2;
+              camera.style.transform = `scale(${phase.scale}) translate(${dx}px, ${dy}px)`;
+            },
+          },
+          0,
+        );
+
+        window.__timelines["03-product"] = tl;
+      </script>
+    </template>
+  </body>
+</html>

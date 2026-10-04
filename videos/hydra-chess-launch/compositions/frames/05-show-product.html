@@ -1,0 +1,775 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- head is discarded at runtime — everything lives inside <template> -->
+  </head>
+  <body>
+    <template>
+      <link rel="preconnect" href="https://fonts.googleapis.com" />
+      <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+      <link
+        href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap"
+        rel="stylesheet"
+      />
+      <style>
+@font-face {
+  font-family: 'ChessGlyphs';
+  src: url('assets/chess-glyphs.woff2') format('woff2');
+  unicode-range: U+23F1, U+2654-265F, U+2713;
+}
+        /* ============ root (styled via #root, never a class) ============ */
+        #root {
+          position: absolute;
+          inset: 0;
+          width: 1920px;
+          height: 1080px;
+          overflow: hidden;
+          font-family: 'ChessGlyphs', "IBM Plex Mono", monospace;
+        }
+        #root * {
+          margin: 0;
+          padding: 0;
+          box-sizing: border-box;
+        }
+
+        /* ============ full-bleed ink ground (clip layer, NEVER #root) ============ */
+        .bg {
+          position: absolute;
+          inset: 0;
+          background:
+            radial-gradient(1300px 820px at 50% 42%, #141a23 0%, #0e1116 58%, #0a0d12 100%);
+        }
+
+        /* ============ stage + camera ============ */
+        .stage {
+          position: absolute;
+          inset: 0;
+          overflow: hidden;
+        }
+        .camera {
+          position: absolute;
+          inset: 0;
+          transform-origin: 50% 50%;
+          will-change: transform;
+        }
+
+        /* ---- depth layer 1: ambient amber glow ---- */
+        .glow {
+          position: absolute;
+          left: 470px;
+          top: 130px;
+          width: 980px;
+          height: 620px;
+          background: radial-gradient(closest-side, rgba(242, 182, 76, 0.5), rgba(242, 182, 76, 0) 70%);
+          filter: blur(70px);
+          opacity: 0;
+        }
+        /* ---- depth layer 2: offset hairline echo plate ---- */
+        .echo {
+          position: absolute;
+          left: 232px;
+          top: 124px;
+          width: 1400px;
+          height: 704px;
+          border: 1px solid #2b3442;
+          border-radius: 16px;
+          opacity: 0;
+        }
+
+        /* ============ browser window (hero, Scene 1) ============ */
+        .browser {
+          position: absolute;
+          left: 260px;
+          top: 96px;
+          width: 1400px;
+          border: 1px solid #2b3442;
+          border-radius: 14px;
+          background: #161b22;
+          will-change: transform, opacity;
+        }
+        .chrome {
+          position: relative;
+          height: 44px;
+          display: flex;
+          align-items: center;
+          padding: 0 16px;
+          border-bottom: 1px solid #2b3442;
+        }
+        .dots {
+          display: flex;
+          gap: 8px;
+        }
+        .dot {
+          width: 12px;
+          height: 12px;
+          border-radius: 50%;
+        }
+        .dot.r { background: #b3453f; }
+        .dot.y { background: #b3873a; }
+        .dot.g { background: #3f7d4a; }
+        .urlbar {
+          position: absolute;
+          left: 50%;
+          top: 8px;
+          margin-left: -190px;
+          width: 380px;
+          height: 28px;
+          border-radius: 7px;
+          background: #0e1319;
+          border: 1px solid #232b36;
+          color: #8b949e;
+          font-size: 13px;
+          line-height: 26px;
+          text-align: center;
+          letter-spacing: 0.02em;
+        }
+        .viewport {
+          height: 660px;
+          overflow: hidden;
+          border-radius: 0 0 13px 13px;
+          background: #0e1116;
+        }
+        .viewport img {
+          display: block;
+          width: 1398px;
+          height: auto;
+        }
+        .tag {
+          position: absolute;
+          top: -18px;
+          right: -14px;
+          padding: 9px 15px;
+          background: #f2b64c;
+          color: #10141b;
+          border-radius: 8px;
+          font-size: 12.5px;
+          font-weight: 700;
+          letter-spacing: 0.14em;
+          text-transform: uppercase;
+          transform-origin: 70% 50%;
+          will-change: transform, opacity;
+        }
+
+        /* ============ recreated game pane (Scenes 2–3) ============ */
+        .pane {
+          position: absolute;
+          left: 1250px;
+          top: 92px;
+          width: 620px;
+          height: 768px;
+          background: #161b22;
+          border: 1px solid #2b3442;
+          border-radius: 14px;
+          overflow: hidden;
+          padding: 18px;
+          will-change: transform, opacity;
+        }
+        .prow {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          height: 38px;
+        }
+        .pname {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          padding: 7px 13px;
+          background: #1c2330;
+          border: 1px solid #2b3442;
+          border-radius: 999px;
+          color: #e6edf3;
+          font-size: 13px;
+          font-weight: 600;
+        }
+        .pmeta {
+          display: inline-flex;
+          gap: 8px;
+        }
+        .mchip {
+          padding: 6px 11px;
+          border: 1px solid #2b3442;
+          border-radius: 999px;
+          color: #8b949e;
+          font-size: 11px;
+          letter-spacing: 0.06em;
+        }
+        .chips {
+          display: flex;
+          gap: 12px;
+          align-items: center;
+          height: 34px;
+          margin-top: 10px;
+        }
+        .chip {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          padding: 7px 14px;
+          border-radius: 999px;
+          font-size: 12.5px;
+          letter-spacing: 0.04em;
+          will-change: transform, opacity;
+        }
+        .chip.pot {
+          border: 1px solid rgba(242, 182, 76, 0.55);
+          color: #f2b64c;
+        }
+        .chip.pot .lbl { color: #b08948; text-transform: lowercase; }
+        .chip.pot .val {
+          font-family: 'ChessGlyphs', "Cinzel", serif;
+          font-weight: 700;
+          font-size: 15px;
+          letter-spacing: 0.02em;
+        }
+        .chip.move {
+          border: 1px solid rgba(63, 185, 80, 0.55);
+          color: #3fb950;
+        }
+        .mdot {
+          width: 8px;
+          height: 8px;
+          border-radius: 50%;
+          background: #3fb950;
+        }
+        .chip.clock {
+          border: 1px solid #2b3442;
+          color: #c9d1d9;
+        }
+        .chip.clock .cv {
+          display: inline-block;
+          font-weight: 600;
+          font-size: 14px;
+          font-variant-numeric: tabular-nums;
+          will-change: transform;
+        }
+        /* ---- board ---- */
+        .well {
+          margin-top: 12px;
+          height: 392px;
+          background: #0f141b;
+          border: 1px solid #232b36;
+          border-radius: 10px;
+          display: grid;
+          place-items: center;
+        }
+        .board {
+          width: 368px;
+          height: 368px;
+          display: grid;
+          grid-template-columns: repeat(8, 46px);
+          grid-template-rows: repeat(8, 46px);
+          border-radius: 4px;
+          overflow: hidden;
+        }
+        .sq {
+          position: relative;
+          width: 46px;
+          height: 46px;
+          display: grid;
+          place-items: center;
+        }
+        .sq.lt { background: #c8ad78; }
+        .sq.dk { background: #7d6039; }
+        .lastmove {
+          position: absolute;
+          inset: 0;
+          background: rgba(242, 182, 76, 0.26);
+        }
+        .pulse {
+          position: absolute;
+          inset: 0;
+          background: rgba(242, 182, 76, 0.85);
+          opacity: 0;
+        }
+        .pc {
+          position: relative;
+          display: block;
+          font-size: 31px;
+          line-height: 1;
+          will-change: transform, opacity;
+        }
+        .pc.w {
+          color: #ece5d3;
+          text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+        }
+        .pc.b {
+          color: #171b21;
+          text-shadow: 0 0 2px rgba(240, 217, 181, 0.35);
+        }
+        /* ---- status strip (gets covered by the expanding console) ---- */
+        .status {
+          position: absolute;
+          left: 18px;
+          right: 18px;
+          top: 512px;
+          color: #8b949e;
+          font-size: 12px;
+          letter-spacing: 0.05em;
+          opacity: 0;
+        }
+        /* ---- console ---- */
+        .console {
+          position: absolute;
+          left: 18px;
+          right: 18px;
+          top: 504px;
+          bottom: 18px;
+        }
+        .console-bg {
+          position: absolute;
+          inset: 0;
+          background: #0a0d12;
+          border: 1px solid #232b36;
+          border-radius: 10px;
+          transform-origin: 50% 100%;
+          will-change: transform;
+        }
+        .console-head {
+          position: absolute;
+          left: 13px;
+          right: 13px;
+          top: 9px;
+          height: 24px;
+          display: flex;
+          align-items: center;
+          gap: 9px;
+          will-change: transform;
+        }
+        .cdot {
+          width: 8px;
+          height: 8px;
+          border-radius: 50%;
+          background: #3fb950;
+        }
+        .ctitle {
+          color: #8b949e;
+          font-size: 11px;
+          font-weight: 600;
+          letter-spacing: 0.14em;
+        }
+        .ccount {
+          padding: 2px 8px;
+          border-radius: 999px;
+          background: #1c2330;
+          color: #8b949e;
+          font-size: 10.5px;
+        }
+        .clive {
+          margin-left: auto;
+          display: inline-flex;
+          align-items: center;
+          gap: 7px;
+          color: #6e7681;
+          font-size: 10.5px;
+          letter-spacing: 0.1em;
+          text-transform: uppercase;
+        }
+        .ldot {
+          width: 7px;
+          height: 7px;
+          border-radius: 50%;
+          background: #3fb950;
+        }
+        .clines {
+          position: absolute;
+          left: 14px;
+          right: 14px;
+          top: 38px;
+          bottom: 10px;
+          overflow: hidden;
+          display: flex;
+          flex-direction: column;
+          justify-content: flex-end;
+          font-size: 13px;
+          line-height: 19.5px;
+          white-space: pre-wrap;
+          word-break: break-word;
+          color: #c9d1d9;
+        }
+        .cl { min-height: 0; }
+        .ts { color: #6e7681; }
+        .px-app { color: rgba(242, 182, 76, 0.85); font-weight: 600; }
+        .px-tx { color: #3fb950; font-weight: 600; }
+        .px-hy { color: #58c4dc; font-weight: 600; }
+        .bd { color: #c9d1d9; }
+        .kw { color: #c9d1d9; font-weight: 600; }
+        .boot { opacity: 0.38; }
+        .caret {
+          display: inline-block;
+          width: 8px;
+          height: 14px;
+          margin-left: 3px;
+          vertical-align: -2px;
+          background: #f2b64c;
+          opacity: 0;
+        }
+      </style>
+
+      <div
+        id="root"
+        data-composition-id="05-show-product"
+        data-width="1920"
+        data-height="1080"
+        data-duration="9"
+      >
+        <!-- full-duration ink ground -->
+        <div class="bg clip" data-start="0" data-duration="9" data-track-index="0"></div>
+
+        <!-- full-duration stage -->
+        <div class="stage clip" data-start="0" data-duration="9" data-track-index="1">
+          <div class="camera" id="p5-camera" data-layout-allow-overflow>
+            <div class="glow" id="p5-glow"></div>
+            <div class="echo" id="p5-echo"></div>
+
+            <!-- Scene 1 hero: the REAL screenshot in minimal browser chrome -->
+            <div class="browser" id="p5-browser">
+              <div class="chrome">
+                <div class="dots">
+                  <div class="dot r"></div>
+                  <div class="dot y"></div>
+                  <div class="dot g"></div>
+                </div>
+                <div class="urlbar">localhost:5173/?dual=1</div>
+              </div>
+              <div class="viewport" data-layout-allow-overflow>
+                <img id="p5-shot" src="assets/app-lobby-dual.png" alt="" />
+              </div>
+              <div class="tag" id="p5-tag">REAL UI &middot; NOT A MOCK</div>
+            </div>
+
+            <!-- Scenes 2–3: recreated live game pane -->
+            <div class="pane" id="p5-pane">
+              <div class="prow">
+                <span class="pname">&#9812; White &middot; alice</span>
+                <span class="pmeta">
+                  <span class="mchip">head: Open</span>
+                  <span class="mchip">L1 100.0 &#8371;</span>
+                </span>
+              </div>
+              <div class="chips">
+                <span class="chip pot" id="p5-chip-pot">
+                  <span class="lbl">pot</span><span class="val">20 &#8371;</span>
+                </span>
+                <span class="chip move" id="p5-chip-move">
+                  <span class="mdot" id="p5-mdot"></span>your move
+                </span>
+                <span class="chip clock" id="p5-chip-clock">
+                  &#9201; <span class="cv" id="p5-clockval">4:52</span>
+                </span>
+              </div>
+              <div class="well">
+                <div class="board" id="p5-board"></div>
+              </div>
+              <div class="status" id="p5-status">in game &middot; move 3 &mdash; white to move</div>
+
+              <div class="console">
+                <div class="console-bg" id="p5-console-bg"></div>
+                <div class="console-head" id="p5-console-head">
+                  <span class="cdot"></span>
+                  <span class="ctitle">CONSOLE</span>
+                  <span class="ccount" id="p5-ccount">3</span>
+                  <span class="clive"><span class="ldot" id="p5-ldot"></span>live</span>
+                </div>
+                <div class="clines" id="p5-clines" data-layout-allow-overflow>
+                  <div class="cl boot"><span class="ts">10:58:10 </span><span class="px-app">APP</span><span class="bd">   wallet addr_test1vp5cxztpc&hellip; (signing key in-browser)</span></div>
+                  <div class="cl boot"><span class="ts">10:58:10 </span><span class="px-app">APP</span><span class="bd">   connecting to hydra-node /node1 &hellip;</span></div>
+                  <div class="cl boot" id="p5-boot3"><span class="ts">10:58:11 </span><span class="px-hy">HYDRA</span><span class="bd"> &#8592; Greetings &mdash; headStatus: Open</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+      <script>
+        window.__timelines = window.__timelines || {};
+        (function () {
+          /* ================= build the board (after 1.e4 c5 2.Nf3 d6 — Sicilian) ================= */
+          var FEN = ["rnbqkbnr", "pp2pppp", "3p4", "2p5", "4P3", "5N2", "PPPP1PPP", "RNBQKB1R"];
+          var GLYPH = {
+            K: "♔", Q: "♕", R: "♖", B: "♗", N: "♘", P: "♙",
+            k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟",
+          };
+          var boardEl = document.getElementById("p5-board");
+          var e4PulseEl = null;
+          function addSq(r, c, piece) {
+            var sq = document.createElement("div");
+            sq.className = "sq " + ((r + c) % 2 === 0 ? "lt" : "dk");
+            // last move d7→d6 highlight
+            if ((r === 1 && c === 3) || (r === 2 && c === 3)) {
+              var lm = document.createElement("div");
+              lm.className = "lastmove";
+              sq.appendChild(lm);
+            }
+            // e4 pulse target (lit when the TX MOVE line types on)
+            if (r === 4 && c === 4) {
+              e4PulseEl = document.createElement("div");
+              e4PulseEl.className = "pulse";
+              e4PulseEl.id = "p5-e4pulse";
+              sq.appendChild(e4PulseEl);
+            }
+            if (piece) {
+              var pc = document.createElement("span");
+              pc.className = "pc " + (piece === piece.toUpperCase() ? "w" : "b");
+              pc.textContent = GLYPH[piece];
+              sq.appendChild(pc);
+            }
+            boardEl.appendChild(sq);
+          }
+          for (var r = 0; r < 8; r++) {
+            var c = 0;
+            for (var i = 0; i < FEN[r].length; i++) {
+              var ch = FEN[r].charAt(i);
+              if (ch >= "1" && ch <= "8") {
+                var n = parseInt(ch, 10);
+                for (var j = 0; j < n; j++) { addSq(r, c, null); c++; }
+              } else {
+                addSq(r, c, ch);
+                c++;
+              }
+            }
+          }
+
+          /* ================= build the typed console lines ================= */
+          var LINES = [
+            {
+              t0: 5.72, t1: 6.55,
+              segs: [
+                { text: "11:02:41 ", cls: "ts" },
+                { text: "TX", cls: "px-tx" },
+                { text: "    MOVE e2→e4: spending escrow 3c73592c…#0 (redeemer Move, pot conserved)", cls: "bd" },
+              ],
+            },
+            {
+              t0: 6.92, t1: 7.32,
+              segs: [
+                { text: "11:02:41 ", cls: "ts" },
+                { text: "HYDRA", cls: "px-hy" },
+                { text: " → NewTx (1975B)", cls: "bd" },
+              ],
+            },
+            {
+              t0: 7.46, t1: 7.92,
+              segs: [
+                { text: "11:02:42 ", cls: "ts" },
+                { text: "HYDRA", cls: "px-hy" },
+                { text: " ← TxValid e258725f9f…", cls: "bd" },
+              ],
+            },
+            {
+              t0: 8.06, t1: 8.86,
+              segs: [
+                { text: "11:02:42 ", cls: "ts" },
+                { text: "HYDRA", cls: "px-hy" },
+                { text: " ← ", cls: "bd" },
+                { text: "SnapshotConfirmed", cls: "kw" },
+                { text: " #4 (multi-sig by both players)", cls: "bd" },
+              ],
+            },
+          ];
+          var clinesEl = document.getElementById("p5-clines");
+          var kwEl = null;
+          LINES.forEach(function (line) {
+            var div = document.createElement("div");
+            div.className = "cl";
+            line.els = [];
+            line.total = 0;
+            line.segs.forEach(function (seg) {
+              var span = document.createElement("span");
+              span.className = seg.cls;
+              span.textContent = "";
+              div.appendChild(span);
+              line.els.push(span);
+              line.total += seg.text.length;
+              if (seg.cls === "kw") kwEl = span;
+            });
+            clinesEl.appendChild(div);
+            line.div = div;
+          });
+
+          /* shared moving caret (out of any line until placed) */
+          var caret = document.createElement("span");
+          caret.className = "caret";
+          document.getElementById("p5-boot3").appendChild(caret);
+          var boot3El = document.getElementById("p5-boot3");
+
+          /* ================= timeline ================= */
+          var tl = gsap.timeline({ paused: true });
+          var camEl = document.getElementById("p5-camera");
+          var glowEl = document.getElementById("p5-glow");
+          var clockValEl = document.getElementById("p5-clockval");
+          var ccountEl = document.getElementById("p5-ccount");
+          var mdotEl = document.getElementById("p5-mdot");
+          var ldotEl = document.getElementById("p5-ldot");
+
+          /* ---- multi-phase camera: one continuous push (steady-push mode) ---- */
+          var cam = { s: 1.0 };
+          tl.to(cam, { s: 1.035, duration: 3.0, ease: "power1.inOut" }, 0);
+          tl.to(cam, { s: 1.052, duration: 2.5, ease: "power1.inOut" }, 3.0);
+          tl.to(cam, { s: 1.078, duration: 3.5, ease: "power1.out" }, 5.5);
+
+          /* ---- Scene 1 (0.0–3.0): browser establishes, tag pops ---- */
+          tl.fromTo(
+            "#p5-browser",
+            { opacity: 0, y: 34, scale: 0.955 },
+            { opacity: 1, y: 0, scale: 1, duration: 0.85, ease: "power3.out" },
+            0.02
+          );
+          tl.fromTo(
+            "#p5-echo",
+            { opacity: 0, y: 20 },
+            { opacity: 0.5, y: 0, duration: 0.9, ease: "power3.out" },
+            0.16
+          );
+          tl.fromTo(
+            "#p5-tag",
+            { opacity: 0, scale: 0.55 },
+            { opacity: 1, scale: 1, duration: 0.5, ease: "back.out(1.5)" },
+            1.15
+          );
+
+          /* ---- Scene 2 (3.0–5.5): cut-the-curve seam, leftward both sides ---- */
+          tl.to("#p5-browser", { x: -430, scale: 0.94, opacity: 0.78, duration: 0.72, ease: "power2.inOut" }, 2.88);
+          tl.to("#p5-echo", { x: -300, opacity: 0.15, duration: 0.9, ease: "power2.inOut" }, 2.88);
+          tl.to("#p5-glow", { x: 330, duration: 1.4, ease: "power2.inOut" }, 2.88);
+          tl.fromTo(
+            "#p5-pane",
+            { x: 560, opacity: 0 },
+            { x: 0, opacity: 1, duration: 0.78, ease: "power4.out" },
+            3.02
+          );
+          tl.fromTo(
+            ".pc",
+            { opacity: 0, y: 5 },
+            { opacity: 1, y: 0, duration: 0.3, ease: "power2.out", stagger: 0.014 },
+            3.18
+          );
+          tl.fromTo(
+            "#p5-chip-pot",
+            { opacity: 0, y: 16, scale: 0.92 },
+            { opacity: 1, y: 0, scale: 1, duration: 0.45, ease: "back.out(1.4)" },
+            3.32
+          );
+          tl.fromTo(
+            "#p5-chip-move",
+            { opacity: 0, y: 16, scale: 0.92 },
+            { opacity: 1, y: 0, scale: 1, duration: 0.45, ease: "back.out(1.4)" },
+            3.48
+          );
+          tl.fromTo(
+            "#p5-chip-clock",
+            { opacity: 0, y: 16, scale: 0.92 },
+            { opacity: 1, y: 0, scale: 1, duration: 0.45, ease: "back.out(1.4)" },
+            3.64
+          );
+          tl.fromTo(
+            "#p5-status",
+            { opacity: 0 },
+            { opacity: 0.75, duration: 0.5, ease: "power2.out" },
+            4.15
+          );
+          /* clock tick pops (value text swaps live in the driver) */
+          tl.fromTo("#p5-clockval", { scale: 1.16 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 4.6);
+          tl.fromTo("#p5-clockval", { scale: 1.16 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 7.8);
+
+          /* ---- Scene 3 (5.5–9.0): console expands upward, lines type on ---- */
+          tl.fromTo(
+            "#p5-console-bg",
+            { scaleY: 0.75 },
+            { scaleY: 1, duration: 0.62, ease: "power3.out" },
+            5.5
+          );
+          tl.to("#p5-console-bg", { borderColor: "#3a4656", duration: 0.5, ease: "power2.out" }, 5.5);
+          tl.fromTo(
+            "#p5-console-head",
+            { y: 62 },
+            { y: 0, duration: 0.62, ease: "power3.out" },
+            5.5
+          );
+          /* e4 square lights as the TX MOVE line types */
+          tl.fromTo("#p5-e4pulse", { opacity: 0 }, { opacity: 0.55, duration: 0.35, ease: "power2.out" }, 5.8);
+          tl.to("#p5-e4pulse", { opacity: 0.16, duration: 0.7, ease: "power2.inOut" }, 6.3);
+
+          /* ---- single deterministic driver (added LAST so it reads updated cam.s) ---- */
+          var KW_T0 = 8.5; /* SnapshotConfirmed amber glow */
+          var drv = { t: 0 };
+          tl.to(
+            drv,
+            {
+              t: 9,
+              duration: 9,
+              ease: "none",
+              onUpdate: function () {
+                var t = drv.t;
+
+                /* camera: phase scale + sine micro-drift (never static) */
+                var p = (t / 9) * Math.PI * 2 * 1.5;
+                var dx = Math.sin(p) * 5;
+                var dy = Math.sin(p * 1.35) * 3;
+                camEl.style.transform = "scale(" + cam.s + ") translate(" + dx + "px, " + dy + "px)";
+
+                /* ambient glow breathe */
+                var gbase = Math.min(t / 1.2, 1);
+                glowEl.style.opacity = (gbase * (0.09 + 0.03 * Math.sin(t * 0.9))).toFixed(4);
+
+                /* live chips: turn-dot + console live-dot breathe */
+                var breathe = 0.55 + 0.45 * (0.5 + 0.5 * Math.sin(t * 2.4));
+                mdotEl.style.opacity = breathe.toFixed(3);
+                ldotEl.style.opacity = breathe.toFixed(3);
+
+                /* live clock: 4:52 → 4:51 → 4:50 */
+                var cv = t < 4.6 ? "4:52" : t < 7.8 ? "4:51" : "4:50";
+                if (clockValEl.textContent !== cv) clockValEl.textContent = cv;
+
+                /* typewriter: reveal each line's chars across its window */
+                var done = 0;
+                var activeLine = null;
+                for (var li = 0; li < LINES.length; li++) {
+                  var line = LINES[li];
+                  var prog = (t - line.t0) / (line.t1 - line.t0);
+                  prog = Math.max(0, Math.min(1, prog));
+                  var budget = Math.floor(prog * line.total);
+                  if (t >= line.t1) done++;
+                  for (var si = 0; si < line.segs.length; si++) {
+                    var full = line.segs[si].text;
+                    var take = Math.max(0, Math.min(full.length, budget));
+                    budget -= take;
+                    var want = full.slice(0, take);
+                    if (line.els[si].textContent !== want) line.els[si].textContent = want;
+                  }
+                  var next = LINES[li + 1];
+                  if (t >= line.t0 && (!next || t < next.t0)) activeLine = line;
+                }
+
+                /* console count pill: 3 boot lines + completed tx lines */
+                var count = String(3 + done);
+                if (ccountEl.textContent !== count) ccountEl.textContent = count;
+
+                /* moving caret: boot line before typing, then rides the active line */
+                var host = t < 5.6 || !activeLine ? boot3El : activeLine.div;
+                if (caret.parentNode !== host || host.lastChild !== caret) host.appendChild(caret);
+                caret.style.opacity = Math.floor(t * 3) % 2 === 0 ? "1" : "0";
+
+                /* SnapshotConfirmed keyword glow (attack → sustain, no release) */
+                var env = t < KW_T0 ? 0 : Math.min((t - KW_T0) / 0.28, 1);
+                if (kwEl) {
+                  var cr = Math.round(201 + (242 - 201) * env);
+                  var cg = Math.round(209 + (182 - 209) * env);
+                  var cb = Math.round(217 + (76 - 217) * env);
+                  kwEl.style.color = "rgb(" + cr + "," + cg + "," + cb + ")";
+                  kwEl.style.textShadow = "0 0 " + (16 * env).toFixed(1) + "px rgba(242,182,76," + (0.75 * env).toFixed(3) + ")";
+                }
+              },
+            },
+            0
+          );
+
+          window.__timelines["05-show-product"] = tl;
+        })();
+      </script>
+    </template>
+  </body>
+</html>

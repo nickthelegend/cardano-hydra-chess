@@ -1,0 +1,55 @@
+{
+  "lines": [
+    {
+      "id": "01",
+      "sfx": [
+        "soft-click at 0s (transition)"
+      ]
+    },
+    {
+      "id": "02",
+      "sfx": [
+        "soft-click at 0s (transition)"
+      ]
+    },
+    {
+      "id": "03",
+      "sfx": [
+        "soft-click at 0s (transition)"
+      ]
+    },
+    {
+      "id": "04",
+      "sfx": [
+        "soft-click at 0s (transition)"
+      ]
+    },
+    {
+      "id": "05",
+      "sfx": [
+        "soft-click at 0s (transition)"
+      ]
+    },
+    {
+      "id": "06",
+      "sfx": [
+        "soft-click at 0s (transition)"
+      ]
+    },
+    {
+      "id": "07",
+      "sfx": [
+        "soft-click at 0s (transition)"
+      ]
+    },
+    {
+      "id": "08",
+      "sfx": [
+        "soft-click at 0s (transition)"
+      ]
+    }
+  ],
+  "bgm": {
+    "mode": "none"
+  }
+}

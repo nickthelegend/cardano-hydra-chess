@@ -1,0 +1,307 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <!-- Frame 6 — Clock with teeth · kinetic-type-beats · 0:07→0:00 red, STALL=FORFEIT, claim strip -->
+  </head>
+  <body>
+    <template>
+      <link rel="preconnect" href="https://fonts.googleapis.com" />
+      <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+      <link
+        href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=IBM+Plex+Mono:wght@400;600&display=block"
+        rel="stylesheet"
+      />
+      <style>
+@font-face {
+  font-family: 'ChessGlyphs';
+  src: url('assets/chess-glyphs.woff2') format('woff2');
+  unicode-range: U+23F1, U+2654-265F, U+2713;
+}
+        @import url("https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=IBM+Plex+Mono:wght@400;600&display=block");
+
+        #root {
+          position: absolute;
+          top: 0;
+          left: 0;
+          width: 1920px;
+          height: 1080px;
+          overflow: hidden;
+          font-family: 'ChessGlyphs', "Cinzel", "Times New Roman", serif;
+        }
+        .c-ground {
+          position: absolute;
+          inset: 0;
+          background: #0e1116;
+        }
+        .c-stage {
+          position: absolute;
+          inset: 0;
+          overflow: hidden;
+        }
+        /* drifting mono rails behind (depth layer) */
+        .c-rail {
+          position: absolute;
+          font-family: 'ChessGlyphs', "IBM Plex Mono", monospace;
+          font-size: 26px;
+          letter-spacing: 0.14em;
+          color: #46515f;
+          white-space: nowrap;
+          will-change: transform;
+        }
+        .c-rail.r1 { top: 150px; left: 120px; }
+        .c-rail.r2 { top: 860px; left: 200px; }
+
+        /* STALL = FORFEIT stamp */
+        .c-stall {
+          position: absolute;
+          left: 0;
+          right: 0;
+          top: 150px;
+          text-align: center;
+          font-family: 'ChessGlyphs', "Cinzel", serif;
+          font-size: 96px;
+          font-weight: 900;
+          letter-spacing: -0.01em;
+          color: #f85149;
+          opacity: 0;
+          will-change: transform, opacity;
+        }
+        .c-stall .amp { color: #6b7787; }
+
+        /* oversized clock chip */
+        .c-clock {
+          position: absolute;
+          left: 50%;
+          top: 300px;
+          transform: translateX(-50%);
+          display: inline-flex;
+          align-items: center;
+          gap: 28px;
+          background: #1c2330;
+          border: 3px solid #2b3442;
+          border-radius: 28px;
+          padding: 30px 70px;
+          will-change: transform, border-color;
+        }
+        .c-clock .icon {
+          font-size: 96px;
+          line-height: 1;
+          color: #e6edf3;
+        }
+        .c-clock .time {
+          font-family: 'ChessGlyphs', "IBM Plex Mono", monospace;
+          font-size: 168px;
+          font-weight: 600;
+          font-variant-numeric: tabular-nums;
+          color: #e6edf3;
+          line-height: 1;
+          letter-spacing: 0.02em;
+        }
+        .c-clock.flagged {
+          border-color: #f85149;
+        }
+        .c-clock.flagged .time,
+        .c-clock.flagged .icon {
+          color: #f85149;
+        }
+
+        /* claim strip — real UI echo */
+        .c-claim {
+          position: absolute;
+          left: 50%;
+          top: 548px;
+          transform: translateX(-50%) scale(0.8);
+          display: inline-flex;
+          align-items: center;
+          gap: 26px;
+          background: #2a2113;
+          border: 2px solid #f2b64c;
+          border-radius: 16px;
+          padding: 22px 30px;
+          opacity: 0;
+          will-change: transform, opacity;
+          white-space: nowrap;
+        }
+        .c-claim .msg {
+          font-family: 'ChessGlyphs', "IBM Plex Mono", monospace;
+          font-size: 30px;
+          color: #e6edf3;
+        }
+        .c-claim .btn {
+          position: relative;
+          background: #f2b64c;
+          color: #17130a;
+          font-family: 'ChessGlyphs', "IBM Plex Mono", monospace;
+          font-weight: 600;
+          font-size: 30px;
+          border-radius: 10px;
+          padding: 16px 30px;
+          overflow: hidden;
+        }
+        .c-claim .btn.confirm {
+          background: #3fb950;
+          color: #08130a;
+        }
+        .c-ripple {
+          position: absolute;
+          left: 50%;
+          top: 50%;
+          width: 40px;
+          height: 40px;
+          margin: -20px 0 0 -20px;
+          border-radius: 50%;
+          background: rgba(23, 19, 10, 0.4);
+          transform: scale(0);
+          opacity: 0;
+          will-change: transform, opacity;
+        }
+        /* footnote */
+        .c-foot {
+          position: absolute;
+          left: 0;
+          right: 0;
+          top: 730px;
+          text-align: center;
+          font-family: 'ChessGlyphs', "IBM Plex Mono", monospace;
+          font-size: 24px;
+          letter-spacing: 0.05em;
+          color: #8b98a9;
+          opacity: 0;
+          will-change: opacity, transform;
+        }
+        .c-foot b { color: #f2b64c; font-weight: 600; }
+        /* cursor */
+        .c-cursor {
+          position: absolute;
+          left: 960px;
+          top: 620px;
+          width: 34px;
+          height: 34px;
+          opacity: 0;
+          will-change: transform, opacity;
+          z-index: 5;
+        }
+        .c-cursor svg { display: block; }
+      </style>
+
+      <div
+        id="root"
+        data-composition-id="06-clock-teeth"
+        data-width="1920"
+        data-height="1080"
+        data-duration="8"
+      >
+        <div class="clip c-ground" data-start="0" data-duration="8" data-track-index="0"></div>
+
+        <div class="clip c-stage" data-start="0" data-duration="8" data-track-index="1">
+          <div class="c-rail r1" id="c-rail1">deadline: 1730000000000 &#183; upper &#8804; deadline</div>
+          <div class="c-rail r2" id="c-rail2">lower bound &gt; deadline &#8594; forfeit</div>
+
+          <div class="c-stall" id="c-stall">STALL <span class="amp">=</span> FORFEIT</div>
+
+          <div class="c-clock" id="c-clock">
+            <span class="icon">&#9201;</span>
+            <span class="time" id="c-time">0:07</span>
+          </div>
+
+          <div class="c-claim" id="c-claim">
+            <span class="msg">&#9201; opponent's clock ran out &#8212;</span>
+            <span class="btn" id="c-btn"
+              >claim the pot (20 &#8371;)<span class="c-ripple" id="c-ripple"></span
+            ></span>
+          </div>
+
+          <div class="c-foot" id="c-foot">
+            <b>TIMEOUT</b> redeemer &#183; lower bound &gt; deadline &#183; works on L1 after fanout
+          </div>
+
+          <div class="c-cursor" id="c-cursor" aria-hidden="true">
+            <svg width="34" height="34" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <path d="M4 2 L4 20 L9 15 L12.5 22 L15 21 L11.5 14 L18 14 Z" fill="#e6edf3" stroke="#0e1116" stroke-width="1" />
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+      <script>
+        window.__timelines = window.__timelines || {};
+        const tl = gsap.timeline({ paused: true });
+
+        const timeEl = document.getElementById("c-time");
+
+        /* ---- Scene 1 (0.0–2.4s): the clock counts DOWN 0:07 → 0:00 (visual only) ---- */
+        const secs = [7, 6, 5, 4, 3, 2, 1, 0];
+        secs.forEach((s, i) => {
+          tl.set(timeEl, { textContent: "0:0" + s }, 0.15 + i * 0.3);
+          /* a tiny scale pulse on each swap so it reads as ticking without sound */
+          tl.fromTo(
+            "#c-clock",
+            { scale: 1.03 },
+            { scale: 1, duration: 0.18, ease: "power2.out" },
+            0.15 + i * 0.3,
+          );
+        });
+        /* rails drift slowly behind */
+        tl.fromTo("#c-rail1", { x: 0 }, { x: -40, duration: 8, ease: "none" }, 0);
+        tl.fromTo("#c-rail2", { x: 0 }, { x: 40, duration: 8, ease: "none" }, 0);
+
+        /* ---- Scene 2 (2.6–5.0s): flag red + shake, STALL=FORFEIT, claim slam ---- */
+        tl.set("#c-clock", { attr: { class: "c-clock flagged" } }, 2.55);
+        /* one subtle shake */
+        tl.fromTo(
+          "#c-clock",
+          { x: 0 },
+          {
+            x: 0,
+            duration: 0.4,
+            ease: "power1.out",
+            keyframes: { x: [-14, 12, -8, 5, 0] },
+          },
+          2.55,
+        );
+        tl.fromTo(
+          "#c-stall",
+          { opacity: 0, y: -20, scale: 1.15 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.5, ease: "power3.out" },
+          2.75,
+        );
+        /* claim strip slams in (fast spring, minimal overshoot) */
+        tl.fromTo(
+          "#c-claim",
+          { opacity: 0, scale: 0.8, y: 20 },
+          { opacity: 1, scale: 1, y: 0, duration: 0.5, ease: "back.out(1.6)" },
+          3.7,
+        );
+
+        /* ---- Scene 3 (5.0–8.0s): footnote + cursor press + ripple + green confirm ---- */
+        tl.fromTo("#c-foot", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, 5.0);
+
+        /* cursor glides to the button */
+        tl.fromTo(
+          "#c-cursor",
+          { opacity: 0, x: 60, y: 60 },
+          { opacity: 1, x: 250, y: 20, duration: 0.7, ease: "power2.inOut" },
+          5.4,
+        );
+        /* press: compress button + ripple */
+        tl.to("#c-btn", { scale: 0.94, duration: 0.12, ease: "power2.in" }, 6.2);
+        tl.to("#c-cursor", { scale: 0.85, duration: 0.12, ease: "power2.in" }, 6.2);
+        tl.fromTo(
+          "#c-ripple",
+          { scale: 0, opacity: 0.6 },
+          { scale: 10, opacity: 0, duration: 0.6, ease: "power2.out" },
+          6.28,
+        );
+        tl.to("#c-btn", { scale: 1, duration: 0.2, ease: "back.out(2)" }, 6.34);
+        tl.to("#c-cursor", { scale: 1, duration: 0.2, ease: "power2.out" }, 6.34);
+        /* green confirm flash */
+        tl.set("#c-btn", { attr: { class: "btn confirm" } }, 6.5);
+        tl.set("#c-btn", { textContent: "pot claimed ✓" }, 6.5);
+
+        window.__timelines["06-clock-teeth"] = tl;
+      </script>
+    </template>
+  </body>
+</html>

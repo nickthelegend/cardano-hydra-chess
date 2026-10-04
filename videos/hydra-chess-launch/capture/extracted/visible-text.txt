@@ -1,0 +1,46 @@
+[h1] ♟️ Hydra Chess
+[span] wagered chess inside a Cardano Hydra head — every move is an L2 transaction
+[span] ♔ White · alice
+[span] head:
+[span] Open
+[span] 110.0 ₳
+[span] in-head
+[span] 0.0 ₳
+[label] stake (₳ each)
+[label] turn time
+[option] 30s / move
+[option] 1 min / move
+[option] 5 min / move
+[option] 30 min / move
+[button] create game · 10 ₳
+[p] the pot (
+[p] ₳) locks into the Aiken escrow; winner takes it. stall past your turn time and your opponent claims it.
+[div] in lobby
+[button] console
+[span] 10:58:10
+[span] APP
+[span] wallet addr_test1vp5cxztpc6hep9ds7f… (signing key in-browser)
+[span] 10:58:10
+[span] APP
+[span] connecting to hydra-node /node1 …
+[span] 10:58:11
+[span] HYDRA
+[span] ← Greetings — headStatus: Open
+[span] ♚ Black · bob
+[span] head:
+[span] Open
+[span] 40.0 ₳
+[span] in-head
+[span] 0.0 ₳
+[p] waiting for white to create a game…
+[div] in lobby
+[button] console
+[span] 10:58:10
+[span] APP
+[span] wallet addr_test1vp0yug22dtwaxdcjdv… (signing key in-browser)
+[span] 10:58:10
+[span] APP
+[span] connecting to hydra-node /node2 …
+[span] 10:58:11
+[span] HYDRA
+[span] ← Greetings — headStatus: Open

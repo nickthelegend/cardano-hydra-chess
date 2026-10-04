@@ -1,0 +1,319 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <!-- Frame 1 — Hook · kinetic-type-beats · "THIS IS CHESS." → amber stamp → "MONEY." -->
+  </head>
+  <body>
+    <template>
+      <link rel="preconnect" href="https://fonts.googleapis.com" />
+      <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+      <link
+        href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=IBM+Plex+Mono:wght@400;600&display=block"
+        rel="stylesheet"
+      />
+
+      <style>
+@font-face {
+  font-family: 'ChessGlyphs';
+  src: url('assets/chess-glyphs.woff2') format('woff2');
+  unicode-range: U+23F1, U+2654-265F, U+2713;
+}
+        @import url("https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=IBM+Plex+Mono:wght@400;600&display=block");
+
+        /* Root: styled via #root only — never a class on the composition root. */
+        #root {
+          position: absolute;
+          top: 0;
+          left: 0;
+          width: 1920px;
+          height: 1080px;
+          overflow: hidden;
+          font-family: 'ChessGlyphs', "Cinzel", "Times New Roman", serif;
+        }
+
+        /* Full-bleed ink ground — its own full-duration clip layer, never on #root. */
+        .hook-ground {
+          position: absolute;
+          inset: 0;
+          background: #0e1116;
+        }
+
+        /* Content stage (clip) + camera wrapper (multi-phase push + micro-drift). */
+        .hook-stage {
+          position: absolute;
+          inset: 0;
+          overflow: hidden;
+        }
+        .hook-camera {
+          position: absolute;
+          inset: 0;
+          transform-origin: 50% 50%;
+          will-change: transform;
+        }
+
+        /* Oversized chess-glyph watermarks — right third, cropped by the frame edge. */
+        .hook-wm {
+          position: absolute;
+          top: -112px;
+          right: -330px;
+          font-family: 'ChessGlyphs', sans-serif;
+          font-size: 1280px;
+          line-height: 1;
+          font-weight: 400;
+          color: #e6edf3;
+          opacity: 0;
+          user-select: none;
+          will-change: opacity;
+        }
+
+        /* Lockup — left-anchored statement block, Cinzel 900 uppercase, tight. */
+        .hook-lock {
+          position: absolute;
+          left: 120px;
+          top: 240px;
+        }
+        .hook-line1 {
+          display: flex;
+          gap: 0.3em;
+          font-size: 152px;
+          line-height: 1;
+          font-weight: 900;
+          letter-spacing: -0.02em;
+          color: #e6edf3;
+        }
+        .hook-w {
+          display: inline-block;
+          will-change: transform, filter, opacity;
+        }
+        .hook-line2 {
+          position: relative;
+          margin-top: 24px;
+          display: grid;
+          justify-items: start;
+          width: max-content;
+          font-size: 248px;
+          line-height: 0.95;
+          font-weight: 900;
+          letter-spacing: -0.035em;
+        }
+        .hook-big {
+          grid-area: 1 / 1;
+          position: relative;
+          z-index: 1;
+          display: inline-block;
+          color: #e6edf3;
+          will-change: transform, filter, opacity;
+        }
+        .hook-big.hook-money {
+          color: #0e1116;
+          opacity: 0;
+        }
+        /* Amber block that stamps in BEHIND the word — flat, sharp, 0 radius. */
+        .hook-stamp {
+          position: absolute;
+          inset: -8px -34px -8px -34px;
+          z-index: 0;
+          background: #f2b64c;
+          transform-origin: 50% 50%;
+          opacity: 0;
+          will-change: transform, opacity;
+        }
+
+        /* Thin amber rule under the full line — drawn on via stroke-dash. */
+        .hook-rule {
+          position: absolute;
+          left: 120px;
+          top: 692px;
+          display: block;
+          overflow: visible;
+        }
+        .hook-rule path {
+          fill: none;
+          stroke: #f2b64c;
+          stroke-width: 4;
+        }
+
+        /* Mono kicker — chain-truth chrome, uppercase, tracked. */
+        .hook-kicker {
+          position: absolute;
+          left: 120px;
+          top: 96px;
+          font-family: 'ChessGlyphs', "IBM Plex Mono", "Courier New", monospace;
+          font-size: 21px;
+          font-weight: 600;
+          letter-spacing: 0.18em;
+          text-transform: uppercase;
+          color: #f2b64c;
+          opacity: 0;
+          will-change: transform, opacity;
+        }
+      </style>
+
+      <div
+        id="root"
+        data-composition-id="01-hook"
+        data-width="1920"
+        data-height="1080"
+        data-duration="5"
+      >
+        <!-- Track 0 — full-duration ink ground -->
+        <div
+          class="clip hook-ground"
+          id="hook-ground"
+          data-start="0"
+          data-duration="5"
+          data-track-index="0"
+        ></div>
+
+        <!-- Track 1 — content stage under one camera -->
+        <div
+          class="clip hook-stage"
+          id="hook-stage"
+          data-start="0"
+          data-duration="5"
+          data-track-index="1"
+        >
+          <div class="hook-camera" id="hook-camera">
+            <!-- Scene 1/2 — glyph watermark: ♔ crossfades to ♟ on the money beat -->
+            <div class="hook-wm" id="hook-wm-king" aria-hidden="true">&#9812;</div>
+            <div class="hook-wm" id="hook-wm-pawn" aria-hidden="true">&#9823;</div>
+
+            <!-- The statement lockup -->
+            <div class="hook-lock">
+              <div class="hook-line1">
+                <span class="hook-w" id="hook-w1">THIS</span>
+                <span class="hook-w" id="hook-w2">IS</span>
+              </div>
+              <div class="hook-line2">
+                <div class="hook-stamp" id="hook-stamp"></div>
+                <span class="hook-big" id="hook-word-chess">CHESS.</span>
+                <span class="hook-big hook-money" id="hook-word-money">MONEY.</span>
+              </div>
+            </div>
+
+            <!-- Scene 3 — thin amber rule under the full line -->
+            <svg
+              class="hook-rule"
+              id="hook-rule"
+              width="1060"
+              height="6"
+              viewBox="0 0 1060 6"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path id="hook-rule-path" d="M 2 3 H 1058" />
+            </svg>
+
+            <!-- Scene 3 — mono kicker, top-left -->
+            <div class="hook-kicker" id="hook-kicker">
+              WAGERED CHESS &#183; CARDANO HYDRA L2
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+      <script>
+        window.__timelines = window.__timelines || {};
+        const tl = gsap.timeline({ paused: true });
+
+        /* One beat spine (kinetic-beat-slam): every entrance reads its time here. */
+        const BEATS = [0.22, 0.55, 0.92]; // THIS · IS · CHESS.  ("This is chess")
+        const STAMP = 1.72; // amber block strikes           ("real money")
+        const SWAP = 1.84; // hard-cut token swap CHESS.→MONEY.
+        const XFADE = 2.02; // ♔ → ♟ watermark crossfade      ("on the board")
+        const PUSH = 3.2; // camera push phase begins (Scene 3)
+        const RULE = 3.35; // amber rule self-draw
+        const KICKER = 3.7; // mono kicker fades up
+
+        /* ---- Scene 1 (0.0–1.6s) — watermark + per-word staggered beat slams ---- */
+        tl.fromTo(
+          "#hook-wm-king",
+          { opacity: 0 },
+          { opacity: 0.07, duration: 0.8, ease: "power2.out" },
+          0,
+        );
+        /* Distinct entrance per word, smooth long-tail settles (no overshoot). */
+        tl.fromTo(
+          "#hook-w1",
+          { scale: 1.45, opacity: 0, filter: "blur(14px)" },
+          { scale: 1, opacity: 1, filter: "blur(0px)", duration: 0.5, ease: "power4.out" },
+          BEATS[0],
+        );
+        tl.fromTo(
+          "#hook-w2",
+          { x: -150, opacity: 0 },
+          { x: 0, opacity: 1, duration: 0.42, ease: "expo.out" },
+          BEATS[1],
+        );
+        tl.fromTo(
+          "#hook-word-chess",
+          { y: 120, opacity: 0, filter: "blur(8px)" },
+          { y: 0, opacity: 1, filter: "blur(0px)", duration: 0.55, ease: "power3.out" },
+          BEATS[2],
+        );
+
+        /* ---- Scene 2 (1.6–3.2s) — amber stamp + hard-cut word swap ---- */
+        tl.set("#hook-word-money", { opacity: 0 }, 0);
+        /* spring-pop entrance, smooth settle (expo.out, zero overshoot) */
+        tl.fromTo(
+          "#hook-stamp",
+          { scale: 0.55, opacity: 0 },
+          { scale: 1, opacity: 1, duration: 0.4, ease: "expo.out" },
+          STAMP,
+        );
+        /* Instant token cut — the line holds, only the slot changes (sub-shape A). */
+        tl.set("#hook-word-chess", { opacity: 0 }, SWAP);
+        tl.set("#hook-word-money", { opacity: 1 }, SWAP);
+        /* Watermark crossfade ♔ → ♟ */
+        tl.to("#hook-wm-king", { opacity: 0, duration: 0.7, ease: "power1.inOut" }, XFADE);
+        tl.fromTo(
+          "#hook-wm-pawn",
+          { opacity: 0 },
+          { opacity: 0.06, duration: 0.7, ease: "power1.inOut" },
+          XFADE,
+        );
+
+        /* ---- Scene 3 (3.2–5.0s) — rule self-draw + kicker + gentle camera push ---- */
+        const rulePath = document.getElementById("hook-rule-path");
+        const ruleLen = rulePath.getTotalLength();
+        rulePath.style.strokeDasharray = `${ruleLen}`;
+        rulePath.style.strokeDashoffset = `${ruleLen}`;
+        tl.to("#hook-rule-path", { strokeDashoffset: 0, duration: 0.55, ease: "power2.out" }, RULE);
+
+        tl.fromTo(
+          "#hook-kicker",
+          { opacity: 0, y: 14 },
+          { opacity: 1, y: 0, duration: 0.55, ease: "power3.out" },
+          KICKER,
+        );
+
+        /* Multi-phase camera: locked through the type beats, then a gentle
+           two-step push toward the lockup, with continuous micro-drift. */
+        const camera = document.getElementById("hook-camera");
+        const phase = { scale: 1 };
+        tl.to(phase, { scale: 1.05, duration: 1.3, ease: "power2.inOut" }, PUSH);
+        tl.to(phase, { scale: 1.065, duration: 0.5, ease: "power1.out" }, 4.5);
+
+        /* Drift tween added LAST so each frame's transform uses the settled phase. */
+        const drift = { p: 0 };
+        tl.to(
+          drift,
+          {
+            p: Math.PI * 2 * 1.15,
+            duration: 5,
+            ease: "none",
+            onUpdate: () => {
+              const dx = Math.sin(drift.p) * 3;
+              const dy = Math.sin(drift.p * 1.35) * 2;
+              camera.style.transform = `scale(${phase.scale}) translate(${dx}px, ${dy}px)`;
+            },
+          },
+          0,
+        );
+
+        window.__timelines["01-hook"] = tl;
+      </script>
+    </template>
+  </body>
+</html>

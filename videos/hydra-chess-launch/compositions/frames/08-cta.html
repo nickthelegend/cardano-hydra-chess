@@ -1,0 +1,453 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Frame 8 — CTA (source; runtime clones template only)</title>
+  </head>
+  <body>
+    <template>
+      <!-- Fonts + GSAP must live INSIDE the template (transport rule) -->
+      <link rel="preconnect" href="https://fonts.googleapis.com" />
+      <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+      <link
+        href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+Symbols+2&display=swap"
+        rel="stylesheet"
+      />
+      <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+
+      <style>
+@font-face {
+  font-family: 'ChessGlyphs';
+  src: url('assets/chess-glyphs.woff2') format('woff2');
+  unicode-range: U+23F1, U+2654-265F, U+2713;
+}
+        /* Root styled via #root only (scoper drops root-class rules) */
+        #root {
+          position: absolute;
+          inset: 0;
+          width: 1920px;
+          height: 1080px;
+          overflow: hidden;
+          font-family: 'ChessGlyphs', "Cinzel", serif;
+        }
+
+        /* ── full-bleed ink ground: its own full-duration clip, never on #root ── */
+        .cta8-ground {
+          position: absolute;
+          inset: 0;
+          background: #0e1116;
+        }
+
+        .cta8-stage {
+          position: absolute;
+          inset: 0;
+        }
+        .cta8-camera {
+          position: absolute;
+          inset: 0;
+          will-change: transform;
+          transform-origin: 50% 46%;
+        }
+
+        /* ── ambient glow bloom behind the finale (decorative, fades in hold) ── */
+        .cta8-glow {
+          position: absolute;
+          left: 440px;
+          top: 466px;
+          width: 1040px;
+          height: 560px;
+          background: radial-gradient(
+            closest-side,
+            rgba(242, 182, 76, 0.26),
+            rgba(242, 182, 76, 0.1) 46%,
+            rgba(242, 182, 76, 0) 72%
+          );
+          opacity: 0;
+          transform-origin: 50% 50%;
+          pointer-events: none;
+          will-change: transform, opacity;
+        }
+
+        /* ── Scene 1 · ♞ HYDRA-CHESS lockup, upper-center, amber rule intact ── */
+        .cta8-lockup {
+          position: absolute;
+          left: 0;
+          right: 0;
+          top: 142px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          opacity: 0;
+          transform-origin: 50% 50%;
+          will-change: transform, opacity;
+        }
+        .cta8-lockup-row {
+          display: flex;
+          align-items: center;
+          gap: 26px;
+        }
+        .cta8-knight {
+          font-family: 'ChessGlyphs', "Noto Sans Symbols 2", "Cinzel", serif;
+          font-size: 92px;
+          line-height: 1;
+          color: #f2b64c;
+        }
+        .cta8-wordmark {
+          font-family: 'ChessGlyphs', "Cinzel", serif;
+          font-weight: 900;
+          font-size: 78px;
+          line-height: 1;
+          letter-spacing: -0.01em;
+          color: #e6edf3;
+          text-transform: uppercase;
+          white-space: nowrap;
+        }
+        .cta8-rule {
+          width: 150px;
+          height: 3px;
+          margin-top: 26px;
+          background: #f2b64c;
+        }
+
+        /* ── Scene 2 · amber terminal card (morphs open from a dot) ── */
+        .cta8-cardwrap {
+          position: absolute;
+          left: 370px;
+          top: 400px;
+          width: 1180px;
+          height: 130px;
+          display: grid;
+          place-items: center;
+        }
+        .cta8-card {
+          width: 16px;
+          height: 16px;
+          border-radius: 8px;
+          background: #f2b64c;
+          opacity: 0;
+          overflow: hidden;
+          display: grid;
+          align-items: center;
+          transform-origin: 50% 50%;
+          will-change: transform, opacity;
+        }
+        .cta8-cardline {
+          display: flex;
+          align-items: center;
+          padding: 0 0 0 44px;
+          white-space: nowrap;
+          opacity: 0;
+          font-family: 'ChessGlyphs', "IBM Plex Mono", monospace;
+          font-size: 38px;
+          font-weight: 600;
+          will-change: opacity;
+        }
+        .cta8-prompt {
+          color: rgba(23, 19, 10, 0.55);
+          margin-right: 18px;
+        }
+        .cta8-url {
+          color: #17130a;
+          letter-spacing: 0;
+        }
+        .cta8-caret {
+          display: inline-block;
+          width: 20px;
+          height: 44px;
+          margin-left: 7px;
+          background: #17130a;
+        }
+
+        /* ── Scene 2 · hairline mono badges ── */
+        .cta8-badges {
+          position: absolute;
+          left: 0;
+          right: 0;
+          top: 574px;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          gap: 20px;
+        }
+        .cta8-badge {
+          font-family: 'ChessGlyphs', "IBM Plex Mono", monospace;
+          font-size: 21px;
+          font-weight: 600;
+          letter-spacing: 0.14em;
+          text-transform: uppercase;
+          color: #b7b4af;
+          border: 1px solid rgba(230, 237, 243, 0.22);
+          padding: 11px 22px;
+          opacity: 0;
+          transform-origin: 50% 50%;
+          will-change: transform, opacity;
+        }
+        .cta8-sep {
+          font-family: 'ChessGlyphs', "IBM Plex Mono", monospace;
+          font-size: 26px;
+          color: #f2b64c;
+          opacity: 0;
+          will-change: opacity;
+        }
+
+        /* ── Scene 3 · YOUR MOVE. + the promotion flip ── */
+        .cta8-finale {
+          position: absolute;
+          left: 0;
+          right: 0;
+          top: 662px;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          gap: 40px;
+          opacity: 0;
+          transform-origin: 50% 50%;
+          will-change: transform, opacity;
+        }
+        .cta8-glyphwrap {
+          width: 164px;
+          height: 168px;
+          display: grid;
+          place-items: center;
+          perspective: 900px;
+        }
+        .cta8-glyph {
+          display: block;
+          font-family: 'ChessGlyphs', "Noto Sans Symbols 2", "Cinzel", serif;
+          font-size: 150px;
+          line-height: 1;
+          color: #f2b64c;
+          transform-origin: 50% 100%;
+          transform-style: preserve-3d;
+          will-change: transform;
+        }
+        .cta8-stamp {
+          font-family: 'ChessGlyphs', "Cinzel", serif;
+          font-weight: 900;
+          font-size: 148px;
+          line-height: 1;
+          letter-spacing: -0.015em;
+          text-transform: uppercase;
+          color: #e6edf3;
+          white-space: nowrap;
+        }
+        .cta8-stamp .amber {
+          color: #f2b64c;
+        }
+      </style>
+
+      <div id="root" data-composition-id="08-cta" data-width="1920" data-height="1080" data-duration="6">
+        <!-- ground: full-duration background clip (lowest track) -->
+        <div class="clip cta8-ground" data-start="0" data-duration="6" data-track-index="0"></div>
+
+        <!-- content stage -->
+        <div class="clip cta8-stage" data-start="0" data-duration="6" data-track-index="1">
+          <div class="cta8-camera" id="cta8-camera">
+            <!-- glow behind everything in the finale zone -->
+            <div class="cta8-glow" id="cta8-glow"></div>
+
+            <!-- Scene 1: lockup re-forms (condenses in) -->
+            <div class="cta8-lockup" id="cta8-lockup">
+              <div class="cta8-lockup-row">
+                <div class="cta8-knight">&#9822;</div>
+                <div class="cta8-wordmark">HYDRA-CHESS</div>
+              </div>
+              <div class="cta8-rule"></div>
+            </div>
+
+            <!-- Scene 2: terminal card morphs open from a dot -->
+            <div class="cta8-cardwrap">
+              <div class="cta8-card" id="cta8-card">
+                <div class="cta8-cardline" id="cta8-cardline">
+                  <span class="cta8-prompt">$</span>
+                  <span class="cta8-url" id="cta8-url"></span>
+                  <span class="cta8-caret" id="cta8-caret"></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Scene 2: hairline mono badges -->
+            <div class="cta8-badges">
+              <div class="cta8-badge" id="cta8-badge1">OPEN SOURCE</div>
+              <div class="cta8-sep" id="cta8-sep">&#183;</div>
+              <div class="cta8-badge" id="cta8-badge2">NOTHING MOCKED</div>
+            </div>
+
+            <!-- Scene 3: the stamp + the promotion -->
+            <div class="cta8-finale" id="cta8-finale">
+              <div class="cta8-glyphwrap">
+                <div class="cta8-glyph" id="cta8-glyph">&#9823;</div>
+              </div>
+              <div class="cta8-stamp">YOUR <span class="amber">MOVE.</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <script>
+        window.__timelines = window.__timelines || {};
+        const tl = gsap.timeline({ paused: true });
+
+        const camera = document.getElementById("cta8-camera");
+        const lockup = document.getElementById("cta8-lockup");
+        const card = document.getElementById("cta8-card");
+        const cardline = document.getElementById("cta8-cardline");
+        const urlEl = document.getElementById("cta8-url");
+        const caret = document.getElementById("cta8-caret");
+        const badge1 = document.getElementById("cta8-badge1");
+        const badge2 = document.getElementById("cta8-badge2");
+        const sep = document.getElementById("cta8-sep");
+        const finale = document.getElementById("cta8-finale");
+        const glyph = document.getElementById("cta8-glyph");
+        const glow = document.getElementById("cta8-glow");
+
+        /* ── camera micro-drift across the whole hold: slow push that settles ── */
+        tl.fromTo(
+          camera,
+          { scale: 1, y: 0 },
+          { scale: 1.014, y: -6, duration: 6, ease: "sine.inOut" },
+          0,
+        );
+
+        /* ── Scene 1 (0.0–1.8s) · lockup condenses in (scale-swap arrival) ──
+           Arrives from larger scale = the Frame-3 lockup shrinking into its
+           smaller upper-center slot. Smooth long-tail settle, no overshoot. */
+        tl.fromTo(
+          lockup,
+          { opacity: 0, scale: 1.55, y: -24 },
+          { opacity: 1, scale: 1, y: 0, duration: 0.85, ease: "power3.out" },
+          0.05,
+        );
+
+        /* condense hand-off: lockup tucks up slightly as it passes energy
+           to the CTA card blooming beneath (the blueprint's morph read) */
+        tl.to(lockup, { scale: 0.94, y: -14, duration: 0.6, ease: "power2.inOut" }, 1.8);
+
+        /* ── Scene 2 (1.8–3.8s) · card morph-anchor: dot → wide terminal card ── */
+        tl.fromTo(
+          card,
+          { opacity: 0, scale: 0.4 },
+          { opacity: 1, scale: 1, duration: 0.18, ease: "power2.out" },
+          1.82,
+        );
+        tl.fromTo(
+          card,
+          { width: 16, height: 16, borderRadius: 8 },
+          { width: 1180, height: 130, borderRadius: 14, duration: 0.6, ease: "power2.inOut" },
+          1.98,
+        );
+
+        /* card content fades in over the last stretch of the morph */
+        tl.fromTo(cardline, { opacity: 0 }, { opacity: 1, duration: 0.22, ease: "power1.out" }, 2.38);
+
+        /* repo URL types on (smooth-slice typewriter, mono, dark on amber) */
+        const REPO_URL = "github.com/nickthelegend/cardano-hydra-chess";
+        const typer = { n: 0 };
+        tl.to(
+          typer,
+          {
+            n: REPO_URL.length,
+            duration: 1.2,
+            ease: "power1.inOut",
+            onUpdate: () => {
+              urlEl.textContent = REPO_URL.substring(0, Math.floor(typer.n));
+            },
+          },
+          2.55,
+        );
+
+        /* caret blink — deterministic sine gate, runs the whole frame
+           (parent opacity hides it until the card opens) */
+        const blink = { p: 0 };
+        tl.to(
+          blink,
+          {
+            p: Math.PI * 2 * 8.5,
+            duration: 6,
+            ease: "none",
+            onUpdate: () => {
+              caret.style.opacity = Math.sin(blink.p) > 0 ? "1" : "0";
+            },
+          },
+          0,
+        );
+
+        /* badges pop on their VO words — smooth settles, no bounce here */
+        tl.fromTo(
+          badge1,
+          { opacity: 0, scale: 0.6, y: 14 },
+          { opacity: 1, scale: 1, y: 0, duration: 0.45, ease: "power3.out" },
+          2.55,
+        );
+        tl.fromTo(sep, { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power1.out" }, 2.78);
+        tl.fromTo(
+          badge2,
+          { opacity: 0, scale: 0.6, y: 14 },
+          { opacity: 1, scale: 1, y: 0, duration: 0.45, ease: "power3.out" },
+          2.95,
+        );
+
+        /* ── Scene 3 (3.8–6.0s) · "YOUR MOVE." — the sanctioned spring-pop ── */
+        tl.fromTo(
+          finale,
+          { opacity: 0, scale: 0 },
+          { opacity: 1, scale: 1, duration: 0.6, ease: "back.out(1.5)" },
+          3.95,
+        );
+
+        /* glow blooms with the stamp's landing, then fades through the hold */
+        tl.fromTo(
+          glow,
+          { opacity: 0, scale: 0.85 },
+          { opacity: 1, scale: 1, duration: 0.8, ease: "power2.out" },
+          3.95,
+        );
+        tl.to(glow, { opacity: 0.15, duration: 0.8, ease: "power1.inOut" }, 5.15);
+
+        /* the promotion: ♟ flips in 3D (flap hinge at baseline), cycles the
+           piece set deterministically, resolves as ♛ with a tiny landing punch */
+        const POOL = ["♜", "♞", "♝", "♟"]; /* ♜ ♞ ♝ ♟ */
+        const seeded = (i) => (((i * 9301 + 49297) % 233280) / 233280);
+        const flip = { p: 0 };
+        tl.to(
+          flip,
+          {
+            p: 1,
+            duration: 0.9,
+            ease: "none",
+            onUpdate: () => {
+              const p = flip.p;
+              let rot;
+              let g;
+              let punch = 1;
+              if (p < 0.4) {
+                const u = p / 0.4; /* pawn rotates away, quadratic ease-in */
+                rot = 90 * u * u;
+                g = "♟"; /* ♟ */
+              } else {
+                const q = (p - 0.4) / 0.6; /* new face settles, cubic ease-out */
+                const inv = 1 - q;
+                rot = -90 * inv * inv * inv;
+                if (q < 0.5) {
+                  const idx = Math.floor(q * 14);
+                  g = POOL[Math.floor(seeded(idx) * POOL.length)];
+                } else {
+                  g = "♛"; /* ♛ — the promotion */
+                }
+                if (q > 0.78) {
+                  const w = (q - 0.78) / 0.22;
+                  punch = 1 + 0.09 * Math.sin(Math.PI * w); /* lands at exactly 1 */
+                }
+              }
+              glyph.textContent = g;
+              glyph.style.transform = "rotateX(" + rot + "deg) scale(" + punch + ")";
+            },
+          },
+          4.6,
+        );
+
+        window.__timelines["08-cta"] = tl;
+      </script>
+    </template>
+  </body>
+</html>

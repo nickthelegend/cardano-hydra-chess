@@ -1,0 +1,494 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <title>02-problem</title>
+  </head>
+  <body>
+    <template>
+      <link rel="preconnect" href="https://fonts.googleapis.com" />
+      <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+      <link
+        href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=IBM+Plex+Mono:wght@600&display=block"
+        rel="stylesheet"
+      />
+      <style>
+@font-face {
+  font-family: 'ChessGlyphs';
+  src: url('assets/chess-glyphs.woff2') format('woff2');
+  unicode-range: U+23F1, U+2654-265F, U+2713;
+}
+        /* Root styled via #root only (never a class on the composition root). */
+        #root {
+          position: absolute;
+          top: 0;
+          left: 0;
+          width: 1920px;
+          height: 1080px;
+          overflow: hidden;
+        }
+
+        /* Full-bleed ink ground — its own full-duration clip, never on #root. */
+        .f02-bg {
+          position: absolute;
+          inset: 0;
+          background: #0e1116;
+        }
+
+        .f02-layer {
+          position: absolute;
+          inset: 0;
+        }
+
+        /* Camera wrapper (one per clip layer, all driven by the same drift/push math). */
+        .f02-cam {
+          position: absolute;
+          inset: 0;
+          transform-origin: 50% 50%;
+          will-change: transform;
+        }
+
+        /* ---- Watermark: oversized cracked ♟, tilted, cropped by the right edge ---- */
+        .f02-pawn-wrap {
+          position: absolute;
+          top: 12px;
+          right: -150px;
+          width: 900px;
+          height: 900px;
+          transform: rotate(-8deg); /* static CSS transform; never GSAP-tweened */
+          opacity: 0.78;
+        }
+        .f02-pawn-half {
+          position: absolute;
+          inset: 0;
+          will-change: transform;
+        }
+        /* Complementary zigzag clip-paths — halves tile seamlessly until the crack. */
+        .f02-pawn-left {
+          clip-path: polygon(
+            0% 0%,
+            55% 0%,
+            50% 22%,
+            56% 38%,
+            47% 55%,
+            53% 72%,
+            45% 88%,
+            48% 100%,
+            0% 100%
+          );
+        }
+        .f02-pawn-right {
+          clip-path: polygon(
+            55% 0%,
+            100% 0%,
+            100% 100%,
+            48% 100%,
+            45% 88%,
+            53% 72%,
+            47% 55%,
+            56% 38%,
+            50% 22%
+          );
+        }
+        .f02-pawn-glyph {
+          display: block;
+          font-size: 880px;
+          line-height: 1;
+          text-align: center;
+          color: rgba(231, 230, 229, 0.115);
+        }
+
+        /* ---- Scene 1: WAGERS RUN ON TRUST. ---- */
+        .f02-s1-group {
+          position: absolute;
+          inset: 0;
+          will-change: transform, filter, opacity;
+        }
+        .f02-s1-line1 {
+          position: absolute;
+          top: 262px;
+          left: 0;
+          right: 0;
+          text-align: center;
+          font-family: 'ChessGlyphs', "Cinzel", serif;
+          font-weight: 900;
+          font-size: 118px;
+          line-height: 1;
+          letter-spacing: -0.02em;
+          color: #e7e6e5;
+        }
+        .f02-s1-line2 {
+          position: absolute;
+          top: 408px;
+          left: 0;
+          right: 0;
+          text-align: center;
+          font-family: 'ChessGlyphs', "Cinzel", serif;
+          font-weight: 900;
+          font-size: 196px;
+          line-height: 1;
+          letter-spacing: -0.02em;
+          color: #e7e6e5;
+        }
+        .f02-cluster {
+          display: inline-block;
+          will-change: transform, filter, opacity;
+        }
+        #f02-w1 {
+          margin-right: 0.3em;
+        }
+        .f02-trust-wrap {
+          position: relative;
+          display: inline-block;
+          will-change: transform, opacity;
+        }
+        .f02-scribble {
+          position: absolute;
+          left: -2%;
+          bottom: -26px;
+          width: 104%;
+          height: 34px;
+          overflow: visible;
+        }
+
+        /* ---- Scene 2: AND BLOCKCHAINS? + TOO SLOW ---- */
+        .f02-bc-line {
+          position: absolute;
+          top: 158px;
+          left: 0;
+          right: 0;
+          text-align: center;
+          font-family: 'ChessGlyphs', "Cinzel", serif;
+          font-weight: 700;
+          font-size: 92px;
+          line-height: 1;
+          letter-spacing: -0.01em;
+          color: rgba(231, 230, 229, 0.95);
+          will-change: transform;
+        }
+        .f02-bcw {
+          display: inline-block;
+          will-change: transform, filter, opacity;
+        }
+        #f02-bcw1 {
+          margin-right: 0.28em;
+        }
+        .f02-slow {
+          position: absolute;
+          top: 305px;
+          left: 0;
+          right: 0;
+          text-align: center;
+          font-family: 'ChessGlyphs', "Cinzel", serif;
+          font-weight: 900;
+          font-size: 288px;
+          line-height: 0.95;
+          letter-spacing: -0.02em;
+          color: #e7e6e5;
+          filter: url(#f02-streak);
+          will-change: transform, opacity;
+        }
+
+        /* ---- Scene 3: mono type-on punchline ---- */
+        .f02-type-row {
+          position: absolute;
+          top: 688px;
+          left: 0;
+          right: 0;
+          display: flex;
+          justify-content: center;
+        }
+        .f02-type-box {
+          display: flex;
+          align-items: center;
+          min-width: 436px; /* fixed measure — right edge never jitters while typing */
+          height: 36px;
+          white-space: nowrap;
+        }
+        .f02-type-text {
+          font-family: 'ChessGlyphs', "IBM Plex Mono", monospace;
+          font-weight: 600;
+          font-size: 27px;
+          letter-spacing: 0.14em;
+          text-transform: uppercase;
+          color: rgba(231, 230, 229, 0.92);
+        }
+        .f02-caret {
+          display: inline-block;
+          flex: 0 0 auto;
+          width: 15px;
+          height: 30px;
+          margin-left: 9px;
+          background: #f2b64c;
+          opacity: 0; /* decorative; blink driver owns it from 5.4s */
+        }
+      </style>
+
+      <div id="root" data-composition-id="02-problem" data-width="1920" data-height="1080">
+        <!-- shared SVG defs (always-present, 0x0): vertical motion-blur streak filter -->
+        <svg width="0" height="0" aria-hidden="true" style="position: absolute">
+          <defs>
+            <filter id="f02-streak" x="-50%" y="-50%" width="200%" height="200%">
+              <feGaussianBlur id="f02-streak-blur" in="SourceGraphic" stdDeviation="0 15" />
+            </filter>
+          </defs>
+        </svg>
+
+        <!-- ground -->
+        <div class="clip f02-bg" data-start="0" data-duration="7" data-track-index="0"></div>
+
+        <!-- cracked pawn watermark (full duration) -->
+        <div class="clip f02-layer" data-start="0" data-duration="7" data-track-index="1">
+          <div class="f02-cam">
+            <div class="f02-pawn-wrap" id="f02-pawn-wrap" aria-hidden="true">
+              <div class="f02-pawn-half f02-pawn-left" id="f02-pawn-left">
+                <span class="f02-pawn-glyph">&#x265F;&#xFE0E;</span>
+              </div>
+              <div class="f02-pawn-half f02-pawn-right" id="f02-pawn-right">
+                <span class="f02-pawn-glyph">&#x265F;&#xFE0E;</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Scene 1 (0–2.8s): pain line 1 -->
+        <div class="clip f02-layer" data-start="0" data-duration="2.8" data-track-index="2">
+          <div class="f02-cam">
+            <div class="f02-s1-group" id="f02-s1-group">
+              <div class="f02-s1-line1">
+                <span class="f02-cluster" id="f02-w1">WAGERS</span><span
+                  class="f02-cluster"
+                  id="f02-w2"
+                  >RUN ON</span
+                >
+              </div>
+              <div class="f02-s1-line2">
+                <span class="f02-trust-wrap" id="f02-trust">
+                  <span>TRUST.</span>
+                  <svg
+                    class="f02-scribble"
+                    viewBox="0 0 500 24"
+                    preserveAspectRatio="none"
+                    aria-hidden="true"
+                  >
+                    <path
+                      id="f02-scribble-path"
+                      pathLength="100"
+                      d="M0,12 Q31,2 62,12 Q93,22 125,12 Q156,2 187,12 Q218,22 250,12 Q281,2 312,12 Q343,22 375,12 Q406,2 437,12 Q468,22 500,12"
+                      fill="none"
+                      stroke="#B7B4AF"
+                      stroke-width="5"
+                      stroke-linecap="round"
+                      stroke-dasharray="100"
+                      stroke-dashoffset="100"
+                      opacity="0.8"
+                    />
+                  </svg>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Scenes 2+3 (2.8–7.0s): pain line 2 + mono punchline -->
+        <div class="clip f02-layer" data-start="2.8" data-duration="4.2" data-track-index="3">
+          <div class="f02-cam">
+            <div class="f02-bc-line" id="f02-bc-line">
+              <span class="f02-bcw" id="f02-bcw1">AND</span><span class="f02-bcw" id="f02-bcw2"
+                >BLOCKCHAINS?</span
+              >
+            </div>
+            <div class="f02-slow" id="f02-slow">TOO SLOW</div>
+            <div class="f02-type-row">
+              <div class="f02-type-box">
+                <span class="f02-type-text" id="f02-type-text"></span>
+                <span class="f02-caret" id="f02-caret"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+      <script>
+        window.__timelines = window.__timelines || {};
+        (function () {
+          var tl = gsap.timeline({ paused: true });
+
+          /* ============================================================
+           * Camera — slow continuous push + micro-drift (multi-phase-camera),
+           * running under the whole 7s. One driver writes the identical
+           * transform to every .f02-cam wrapper, so the seam at 2.8s is
+           * transform-continuous across clips.
+           * ============================================================ */
+          var cams = document.querySelectorAll('[data-composition-id="02-problem"] .f02-cam');
+          var cam = { s: 1.0 };
+          var drift = { p: 0 };
+          var applyCam = function () {
+            var dx = Math.sin(drift.p) * 4;
+            var dy = Math.sin(drift.p * 1.3) * 2.6;
+            var t = "scale(" + cam.s + ") translate(" + dx + "px, " + dy + "px)";
+            for (var i = 0; i < cams.length; i++) cams[i].style.transform = t;
+          };
+          applyCam(); // seed frame 0
+          tl.to(cam, { s: 1.04, duration: 7, ease: "power1.inOut" }, 0);
+          tl.to(drift, { p: Math.PI * 2 * 1.4, duration: 7, ease: "none", onUpdate: applyCam }, 0);
+
+          /* ============================================================
+           * Scene 1 (0–2.8s) — "WAGERS RUN ON TRUST." kinetic beat-slam.
+           * Distinct entrance per cluster (power4 slam / expo side-snap /
+           * circ heavy rise), beats paced to the VO.
+           * ============================================================ */
+          tl.fromTo(
+            "#f02-w1",
+            { scale: 1.6, opacity: 0, filter: "blur(14px)" },
+            { scale: 1, opacity: 1, filter: "blur(0px)", duration: 0.5, ease: "power4.out" },
+            0.38
+          );
+          tl.fromTo(
+            "#f02-w2",
+            { x: 240, opacity: 0 },
+            { x: 0, opacity: 1, duration: 0.45, ease: "expo.out" },
+            0.92
+          );
+          tl.fromTo(
+            "#f02-trust",
+            { y: 120, opacity: 0, rotation: 2 },
+            { y: 0, opacity: 1, rotation: 0, duration: 0.55, ease: "circ.out" },
+            1.38
+          );
+
+          /* Marker underline scribble on TRUST. — muted gray, self-drawing
+           * (css-marker-patterns scribble mode; pathLength=100 → no measuring). */
+          tl.to(
+            "#f02-scribble-path",
+            { strokeDashoffset: 0, duration: 0.62, ease: "power1.inOut" },
+            1.98
+          );
+
+          /* ============================================================
+           * Seam @2.8s — zoom-through (cut catalog): scene 1 accelerates
+           * toward the viewer (blur to 10px on the WRAPPER, opacity dies
+           * on a separate linear tween), the clip hard-cuts at 2.8, and
+           * scene 2's words continue the same forward growth.
+           * ============================================================ */
+          tl.fromTo(
+            "#f02-s1-group",
+            { scale: 1, filter: "blur(0px)" },
+            { scale: 1.18, filter: "blur(10px)", duration: 0.2, ease: "power3.in" },
+            2.6
+          );
+          tl.fromTo(
+            "#f02-s1-group",
+            { opacity: 1 },
+            { opacity: 0.15, duration: 0.2, ease: "none" },
+            2.6
+          );
+
+          /* Scene 2 entry — per-word reveal continuing the zoom-through:
+           * enters at matched blur/opacity/scale-direction, expo.out. */
+          tl.fromTo(
+            ".f02-bcw",
+            { scale: 0.78, opacity: 0.15, filter: "blur(10px)" },
+            {
+              scale: 1,
+              opacity: 1,
+              filter: "blur(0px)",
+              duration: 0.5,
+              ease: "expo.out",
+              stagger: 0.12,
+            },
+            2.8
+          );
+
+          /* ============================================================
+           * "TOO SLOW" @4.05s — oversized stamp with a deliberately heavy,
+           * dragging settle (power4.out over 1.5s: violent hit, long creep)
+           * + vertical motion-blur streak (motion-blur-streak Path A:
+           * proxy-tweened feGaussianBlur, peak blur rides peak velocity).
+           * ============================================================ */
+          var blurNode = document.getElementById("f02-streak-blur");
+          var blurProxy = { v: 15 };
+          var writeBlur = function () {
+            blurNode.setAttribute("stdDeviation", "0 " + blurProxy.v.toFixed(2));
+          };
+          writeBlur(); // seed so a seek into the entrance shows the streaked start
+
+          tl.fromTo(
+            "#f02-slow",
+            { y: -95, scale: 1.38 },
+            { y: 0, scale: 1, duration: 1.5, ease: "power4.out" },
+            4.05
+          );
+          tl.fromTo("#f02-slow", { opacity: 0 }, { opacity: 1, duration: 0.22, ease: "none" }, 4.05);
+          tl.to(blurProxy, { v: 0, duration: 0.85, ease: "power2.out", onUpdate: writeBlur }, 4.05);
+
+          /* Impact weight — the setup line above takes a 7px shove and settles. */
+          tl.to("#f02-bc-line", { y: 7, duration: 0.12, ease: "power2.in" }, 4.17);
+          tl.to("#f02-bc-line", { y: 0, duration: 0.6, ease: "power3.out" }, 4.29);
+
+          /* ============================================================
+           * Scene 3 (5.4–7.0s) — "FOR A GAME OF SPEED." types on in mono,
+           * small and quick (discrete-text-sequence smooth-slice), with a
+           * deterministic sin-blink amber caret. Scale joke vs TOO SLOW.
+           * ============================================================ */
+          var typeEl = document.getElementById("f02-type-text");
+          var FULL = "FOR A GAME OF SPEED.";
+          var len = { v: 0 };
+          tl.to(
+            len,
+            {
+              v: FULL.length,
+              duration: 1.0,
+              ease: "power1.inOut",
+              onUpdate: function () {
+                typeEl.textContent = FULL.substring(0, Math.floor(len.v));
+              },
+            },
+            5.5
+          );
+
+          var caretEl = document.getElementById("f02-caret");
+          var blink = { p: 0 };
+          tl.to(
+            blink,
+            {
+              p: Math.PI * 2 * 2.25,
+              duration: 1.6,
+              ease: "none",
+              onUpdate: function () {
+                caretEl.style.opacity =
+                  blink.p <= 0.0001 ? "0" : Math.sin(blink.p) >= 0 ? "1" : "0.2";
+              },
+            },
+            5.4
+          );
+
+          /* ============================================================
+           * @6.4s — the pawn watermark fractures: the two clip-path halves
+           * snap apart by a hairline offset (ground shows through the gap)
+           * with a faint contrast lift. A whisper detail under the hold.
+           * ============================================================ */
+          tl.fromTo(
+            "#f02-pawn-left",
+            { x: 0, y: 0 },
+            { x: -1.5, y: 0, duration: 0.15, ease: "power4.out" },
+            6.4
+          );
+          tl.fromTo(
+            "#f02-pawn-right",
+            { x: 0, y: 0, rotation: 0 },
+            { x: 1.5, y: 2.5, rotation: 0.35, duration: 0.15, ease: "power4.out" },
+            6.4
+          );
+          tl.to("#f02-pawn-wrap", { opacity: 0.95, duration: 0.3, ease: "power2.out" }, 6.4);
+
+          /* Hold 6.55–7.0 under micro-drift — no exit; the root transition
+           * owns the cut to Frame 3. */
+
+          window.__timelines["02-problem"] = tl;
+        })();
+      </script>
+    </template>
+  </body>
+</html>
